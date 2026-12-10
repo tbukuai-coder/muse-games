@@ -3,6 +3,8 @@
 A small collection of browser games. Each game is a single self-contained
 `index.html` — no build step or dependencies, just open it in a browser.
 
+**Live site:** https://tbukuai-coder.github.io/muse-games/
+
 ## Games
 
 | Game | Folder | Description | Controls |
@@ -26,12 +28,22 @@ python3 -m http.server 8000
 
 ```
 muse-games/
+├── index.html                  # Landing page (GitHub Pages root)
 ├── crossy-road/
 │   └── index.html
 ├── monument-valley/
 │   └── index.html
 ├── subway-surfers/
 │   └── index.html
+├── .nojekyll                   # Serve files as-is on GitHub Pages
 ├── README.md
 └── .gitignore
 ```
+
+## GitHub Pages
+
+Live at https://tbukuai-coder.github.io/muse-games/
+
+Deployed by GitHub Pages from the `main` branch (root folder):
+**Settings → Pages → Build and deployment → Deploy from a branch → `main` / (root).**
+Pushing to `main` redeploys the site automatically.

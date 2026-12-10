@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>muse-games — Browser Games</title>
+<meta name="description" content="A small collection of browser games: Crossy Road, Monument Valley, and Subway Surfers.">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #14121f; color: #f2f0fa;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 3rem 1.25rem;
+  }
+  h1 { font-size: clamp(2rem, 6vw, 3rem); letter-spacing: .02em; }
+  .sub { color: #a79fc7; margin: .6rem 0 2.5rem; text-align: center; }
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; width: min(880px, 100%); }
+  .card {
+    background: #201c33; border: 1px solid #352e52; border-radius: 16px;
+    padding: 1.75rem; text-decoration: none; color: inherit;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .card:hover, .card:focus-visible { transform: translateY(-4px); border-color: #ffd94d; }
+  .card h2 { font-size: 1.4rem; margin-bottom: .5rem; }
+  .card p { color: #a79fc7; line-height: 1.5; margin-bottom: 1rem; }
+  .controls { font-size: .85rem; color: #8f88b3; }
+  .controls b { color: #d9d4f2; font-weight: 600; }
+  footer { margin-top: 3rem; color: #6f6890; font-size: .85rem; }
+  footer a { color: #a79fc7; }
+</style>
+</head>
+<body>
+  <h1>🎮 muse-games</h1>
+  <p class="sub">A small collection of browser games — pick one and play.</p>
+
+  <main class="games">
+    <a class="card" href="crossy-road/">
+      <h2>Crossy Road</h2>
+      <p>Endless hopper: dodge traffic, ride logs, duck trains and don't stop — the eagle is watching.</p>
+      <p class="controls"><b>Arrow keys / WASD</b> hop · <b>Space</b> hop forward · <b>R</b> restart · Swipe on mobile</p>
+    </a>
+
+    <a class="card" href="monument-valley/">
+      <h2>Monument Valley</h2>
+      <p>A tiny tribute: walk impossible architecture by dragging pillars and spinning rings to bend the world.</p>
+      <p class="controls"><b>Tap a glowing tile</b> to walk · <b>Drag pillars</b> &amp; <b>spin rings</b></p>
+    </a>
+
+    <a class="card" href="subway-surfers/">
+      <h2>Subway Surfers</h2>
+      <p>Endless runner: dash the rails, dodge the trains, grab the coins and power-ups.</p>
+      <p class="controls"><b>← →</b> switch lane · <b>↑ / Space</b> jump · <b>↓</b> roll · Swipe on mobile</p>
+    </a>
+  </main>
+
+  <footer>
+    Each game is a single self-contained page — no installs.
+    <a href="https://github.com/tbukuai-coder/muse-games">Source on GitHub</a>
+  </footer>
+</body>
+</html>

@@ -5,6 +5,7 @@
 # Dotfiles/directories (Studio config, shells, editor servers, caches, SSH, ...)
 .*
 !.gitignore
+!.nojekyll
 !.github/
 !.github/**
 
