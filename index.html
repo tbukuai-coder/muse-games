@@ -26,6 +26,12 @@
   .card p { color: #a79fc7; line-height: 1.5; margin-bottom: 1rem; }
   .controls { font-size: .85rem; color: #8f88b3; }
   .controls b { color: #d9d4f2; font-weight: 600; }
+  .card.soon { border-style: dashed; opacity: .75; cursor: default; }
+  .card.soon:hover { transform: none; border-color: #352e52; }
+  .badge {
+    display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .08em;
+    color: #14121f; background: #ffd94d; border-radius: 999px; padding: .25rem .65rem; margin-bottom: .75rem;
+  }
   footer { margin-top: 3rem; color: #6f6890; font-size: .85rem; }
   footer a { color: #a79fc7; }
 </style>
@@ -52,6 +58,27 @@
       <p>Endless runner: dash the rails, dodge the trains, grab the coins and power-ups.</p>
       <p class="controls"><b>← →</b> switch lane · <b>↑ / Space</b> jump · <b>↓</b> roll · Swipe on mobile</p>
     </a>
+
+    <div class="card soon" aria-disabled="true">
+      <span class="badge">COMING SOON</span>
+      <h2>🔜 Coming Soon</h2>
+      <p>A new game is in the works. Stay tuned!</p>
+      <p class="controls">Details to be announced.</p>
+    </div>
+
+    <div class="card soon" aria-disabled="true">
+      <span class="badge">COMING SOON</span>
+      <h2>🔜 Coming Soon</h2>
+      <p>More fun is on the way. Check back soon!</p>
+      <p class="controls">Details to be announced.</p>
+    </div>
+
+    <div class="card soon" aria-disabled="true">
+      <span class="badge">COMING SOON</span>
+      <h2>🔜 Coming Soon</h2>
+      <p>Another game is being built. Stay tuned!</p>
+      <p class="controls">Details to be announced.</p>
+    </div>
   </main>
 
   <footer>
