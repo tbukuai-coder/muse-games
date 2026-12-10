@@ -12,6 +12,7 @@ A small collection of browser games. Each game is a single self-contained
 | Crossy Road | [`crossy-road/`](crossy-road/index.html) | Endless hopper: dodge traffic, ride logs, duck trains and don't stop — the eagle is watching. | Arrow keys / WASD or Space to hop, `R` to restart. Swipe / tap on mobile. |
 | Monument Valley | [`monument-valley/`](monument-valley/index.html) | A tiny tribute: walk impossible architecture by dragging pillars and spinning rings to bend the world. | Tap a glowing tile to walk. Drag pillars and spin rings. |
 | Subway Surfers | [`subway-surfers/`](subway-surfers/index.html) | Endless runner: dash the rails, dodge the trains, grab the coins and power-ups. | `←` / `→` switch lane, `↑` / Space jump, `↓` roll. Swipe on mobile. |
+| Snake 3D | [`snake-3d/`](snake-3d/index.html) | The classic snake in 3D (Three.js): gobble orbs, grow longer, and don't bite yourself. | Arrow keys / WASD steer, Space pause, `R` restart. Swipe on mobile. |
 
 ## Running
 
@@ -22,6 +23,7 @@ python3 -m http.server 8000
 # then visit http://localhost:8000/crossy-road/
 #                 http://localhost:8000/monument-valley/
 #                 http://localhost:8000/subway-surfers/
+#                 http://localhost:8000/snake-3d/
 ```
 
 ## Structure
@@ -35,6 +37,8 @@ muse-games/
 │   └── index.html
 ├── subway-surfers/
 │   └── index.html
+├── snake-3d/
+│   └── index.html
 ├── .nojekyll                   # Serve files as-is on GitHub Pages
 ├── README.md
 └── .gitignore
@@ -44,6 +48,5 @@ muse-games/
 
 Live at https://tbukuai-coder.github.io/muse-games/
 
-Deployed by GitHub Pages from the `main` branch (root folder):
-**Settings → Pages → Build and deployment → Deploy from a branch → `main` / (root).**
-Pushing to `main` redeploys the site automatically.
+Deployed by the `.github/workflows/pages.yml` GitHub Actions workflow
+on every push to `main`.
