@@ -132,17 +132,7 @@
   .subway    { --accent: #fb923c; --accent2: #ef4444; }
   .snake     { --accent: #2dd4bf; --accent2: #a3e635; }
   .invaders  { --accent: #38bdf8; --accent2: #818cf8; }
-
-  /* ---------- Coming soon ---------- */
-  .card.soon { border-style: dashed; opacity: .78; cursor: default; }
-  .card.soon:hover { transform: none; border-color: rgba(255, 255, 255, .10); box-shadow: none; }
-  .badge {
-    align-self: flex-start; font-size: .72rem; font-weight: 800; letter-spacing: .1em;
-    color: #14121f; background: linear-gradient(90deg, #ffd94d, #ffb84d);
-    border-radius: 999px; padding: .3rem .75rem; margin-bottom: 1rem;
-    box-shadow: 0 6px 16px -6px #ffd94d;
-  }
-  .soon .play { background: rgba(255, 255, 255, .08); color: #bdb4dd; box-shadow: none; border: 1px dashed rgba(255, 255, 255, .22); }
+  .breakout  { --accent: #f472b6; --accent2: #fb923c; }
 
   footer { margin-top: 3.2rem; color: #7d76a3; font-size: .88rem; text-align: center; }
   footer a { color: #d9d4f2; text-decoration: none; border-bottom: 1px dotted #7d76a3; }
@@ -164,10 +154,10 @@
   </div>
   <span class="pill">🎮 Browser Games Collection</span>
   <h1>muse-games</h1>
-  <p class="sub">Six worlds to explore — five ready to play right now.</p>
+  <p class="sub">Six worlds to explore — all six ready to play right now.</p>
   <div class="meta">
-    <span>🕹️ 5 playable now</span>
-    <span>✨ 1 coming soon</span>
+    <span>🕹️ 6 playable now</span>
+    <span>✨ Complete collection!</span>
     <span>💻 No installs — just open &amp; play</span>
   </div>
 
@@ -212,14 +202,13 @@
       <span class="play">▶ Play now</span>
     </a>
 
-    <div class="card soon" aria-disabled="true">
-      <span class="badge">COMING SOON</span>
-      <div class="icon" aria-hidden="true">🔜</div>
-      <h2>Coming Soon</h2>
-      <p>Another game is being built. Stay tuned!</p>
-      <p class="controls">Details to be announced.</p>
-      <span class="play">Coming soon</span>
-    </div>
+    <a class="card breakout" href="breakout-3d/">
+      <div class="icon" aria-hidden="true">🧱</div>
+      <h2>Breakout 3D</h2>
+      <p>Smash the 3D brick wall: ricochet the ball, grab power-ups, and clear wave after wave!</p>
+      <p class="controls"><b>← →</b> / mouse move · <b>Space / click</b> launch · <b>P</b> pause · Touch supported</p>
+      <span class="play">▶ Play now</span>
+    </a>
   </main>
 
   <footer>
