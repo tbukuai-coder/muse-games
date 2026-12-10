@@ -7,77 +7,171 @@
 <meta name="description" content="A small collection of browser games: Crossy Road, Monument Valley, and Subway Surfers.">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: #14121f; color: #f2f0fa;
-    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
-    padding: 3rem 1.25rem;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    background:
+      radial-gradient(700px 420px at 12% -5%, rgba(255, 107, 107, .20), transparent 65%),
+      radial-gradient(750px 460px at 88% 8%, rgba(168, 85, 247, .22), transparent 65%),
+      radial-gradient(650px 500px at 50% 108%, rgba(34, 211, 238, .14), transparent 65%),
+      linear-gradient(180deg, #14121f 0%, #1c1830 55%, #14121f 100%);
+    color: #f4f2fc;
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 3.5rem 1.25rem 2.5rem;
+    overflow-x: hidden;
   }
-  h1 { font-size: clamp(2rem, 6vw, 3rem); letter-spacing: .02em; }
-  .sub { color: #a79fc7; margin: .6rem 0 2.5rem; text-align: center; }
-  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; width: min(880px, 100%); }
+
+  /* ---------- Hero ---------- */
+  .pill {
+    font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
+    color: #ffd94d; background: rgba(255, 217, 77, .10);
+    border: 1px solid rgba(255, 217, 77, .35); border-radius: 999px;
+    padding: .4rem .9rem; margin-bottom: 1.1rem;
+  }
+  h1 {
+    font-size: clamp(2.6rem, 8vw, 4.2rem); line-height: 1.05; letter-spacing: -.01em; text-align: center;
+    background: linear-gradient(92deg, #ffd94d 0%, #ff6b9d 45%, #a855f7 75%, #22d3ee 110%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 4px 22px rgba(168, 85, 247, .35));
+  }
+  .sub { color: #bdb4dd; font-size: clamp(1rem, 2.5vw, 1.2rem); margin: .9rem 0 1.4rem; text-align: center; }
+  .meta { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; margin-bottom: 3rem; }
+  .meta span {
+    font-size: .82rem; color: #d9d4f2; background: rgba(255, 255, 255, .06);
+    border: 1px solid rgba(255, 255, 255, .10); border-radius: 999px; padding: .35rem .8rem;
+  }
+
+  /* ---------- Cards ---------- */
+  .games {
+    display: grid; gap: 1.4rem; width: min(1080px, 100%);
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  }
   .card {
-    background: #201c33; border: 1px solid #352e52; border-radius: 16px;
-    padding: 1.75rem; text-decoration: none; color: inherit;
-    transition: transform .15s ease, border-color .15s ease;
+    --accent: #a855f7; --accent2: #ffd94d;
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+    background: linear-gradient(165deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .025));
+    border: 1px solid rgba(255, 255, 255, .10); border-radius: 20px;
+    padding: 1.9rem 1.7rem 1.6rem; text-decoration: none; color: inherit;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    animation: rise .6s ease both;
   }
-  .card:hover, .card:focus-visible { transform: translateY(-4px); border-color: #ffd94d; }
-  .card h2 { font-size: 1.4rem; margin-bottom: .5rem; }
-  .card p { color: #a79fc7; line-height: 1.5; margin-bottom: 1rem; }
-  .controls { font-size: .85rem; color: #8f88b3; }
-  .controls b { color: #d9d4f2; font-weight: 600; }
-  .card.soon { border-style: dashed; opacity: .75; cursor: default; }
-  .card.soon:hover { transform: none; border-color: #352e52; }
+  .card:nth-child(2) { animation-delay: .07s; }
+  .card:nth-child(3) { animation-delay: .14s; }
+  .card:nth-child(4) { animation-delay: .21s; }
+  .card:nth-child(5) { animation-delay: .28s; }
+  .card:nth-child(6) { animation-delay: .35s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+  .card::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 5px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+  }
+  .card:hover, .card:focus-visible {
+    transform: translateY(-6px);
+    border-color: var(--accent);
+    box-shadow: 0 22px 45px rgba(0, 0, 0, .45), 0 0 0 1px var(--accent), 0 12px 34px -8px var(--accent);
+    outline: none;
+  }
+  .icon { font-size: 3rem; line-height: 1; margin-bottom: 1rem; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .5)); }
+  .card h2 { font-size: 1.45rem; margin-bottom: .55rem; letter-spacing: .01em; }
+  .card p { color: #bdb4dd; line-height: 1.55; margin-bottom: 1rem; }
+  .controls { font-size: .85rem; color: #8f88b3; margin-top: auto; }
+  .controls b { color: #ece8fa; font-weight: 600; }
+  .play {
+    align-self: flex-start; margin-top: 1.15rem;
+    font-weight: 700; font-size: .9rem; color: #14121f;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 999px; padding: .5rem 1.1rem;
+    box-shadow: 0 8px 20px -6px var(--accent);
+  }
+
+  .crossy    { --accent: #4ade80; --accent2: #facc15; }
+  .monument  { --accent: #a855f7; --accent2: #ec4899; }
+  .subway    { --accent: #fb923c; --accent2: #ef4444; }
+
+  /* ---------- Coming soon ---------- */
+  .card.soon { border-style: dashed; opacity: .78; cursor: default; }
+  .card.soon:hover { transform: none; border-color: rgba(255, 255, 255, .10); box-shadow: none; }
   .badge {
-    display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .08em;
-    color: #14121f; background: #ffd94d; border-radius: 999px; padding: .25rem .65rem; margin-bottom: .75rem;
+    align-self: flex-start; font-size: .72rem; font-weight: 800; letter-spacing: .1em;
+    color: #14121f; background: linear-gradient(90deg, #ffd94d, #ffb84d);
+    border-radius: 999px; padding: .3rem .75rem; margin-bottom: 1rem;
+    box-shadow: 0 6px 16px -6px #ffd94d;
   }
-  footer { margin-top: 3rem; color: #6f6890; font-size: .85rem; }
-  footer a { color: #a79fc7; }
+  .soon .play { background: rgba(255, 255, 255, .08); color: #bdb4dd; box-shadow: none; border: 1px dashed rgba(255, 255, 255, .22); }
+
+  footer { margin-top: 3.2rem; color: #7d76a3; font-size: .88rem; text-align: center; }
+  footer a { color: #d9d4f2; text-decoration: none; border-bottom: 1px dotted #7d76a3; }
+  footer a:hover { color: #ffd94d; border-bottom-color: #ffd94d; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card { animation: none; transition: none; }
+    .card:hover { transform: none; }
+  }
 </style>
 </head>
 <body>
-  <h1>🎮 muse-games</h1>
-  <p class="sub">A small collection of browser games — pick one and play.</p>
+  <span class="pill">🎮 Browser Games Collection</span>
+  <h1>muse-games</h1>
+  <p class="sub">Six worlds to explore — three ready to play right now.</p>
+  <div class="meta">
+    <span>🕹️ 3 playable now</span>
+    <span>✨ 3 coming soon</span>
+    <span>💻 No installs — just open &amp; play</span>
+  </div>
 
   <main class="games">
-    <a class="card" href="crossy-road/">
+    <a class="card crossy" href="crossy-road/">
+      <div class="icon" aria-hidden="true">🐔</div>
       <h2>Crossy Road</h2>
       <p>Endless hopper: dodge traffic, ride logs, duck trains and don't stop — the eagle is watching.</p>
       <p class="controls"><b>Arrow keys / WASD</b> hop · <b>Space</b> hop forward · <b>R</b> restart · Swipe on mobile</p>
+      <span class="play">▶ Play now</span>
     </a>
 
-    <a class="card" href="monument-valley/">
+    <a class="card monument" href="monument-valley/">
+      <div class="icon" aria-hidden="true">🏰</div>
       <h2>Monument Valley</h2>
       <p>A tiny tribute: walk impossible architecture by dragging pillars and spinning rings to bend the world.</p>
       <p class="controls"><b>Tap a glowing tile</b> to walk · <b>Drag pillars</b> &amp; <b>spin rings</b></p>
+      <span class="play">▶ Play now</span>
     </a>
 
-    <a class="card" href="subway-surfers/">
+    <a class="card subway" href="subway-surfers/">
+      <div class="icon" aria-hidden="true">🚇</div>
       <h2>Subway Surfers</h2>
       <p>Endless runner: dash the rails, dodge the trains, grab the coins and power-ups.</p>
       <p class="controls"><b>← →</b> switch lane · <b>↑ / Space</b> jump · <b>↓</b> roll · Swipe on mobile</p>
+      <span class="play">▶ Play now</span>
     </a>
 
     <div class="card soon" aria-disabled="true">
       <span class="badge">COMING SOON</span>
-      <h2>🔜 Coming Soon</h2>
+      <div class="icon" aria-hidden="true">🔜</div>
+      <h2>Coming Soon</h2>
       <p>A new game is in the works. Stay tuned!</p>
       <p class="controls">Details to be announced.</p>
+      <span class="play">Coming soon</span>
     </div>
 
     <div class="card soon" aria-disabled="true">
       <span class="badge">COMING SOON</span>
-      <h2>🔜 Coming Soon</h2>
+      <div class="icon" aria-hidden="true">🔜</div>
+      <h2>Coming Soon</h2>
       <p>More fun is on the way. Check back soon!</p>
       <p class="controls">Details to be announced.</p>
+      <span class="play">Coming soon</span>
     </div>
 
     <div class="card soon" aria-disabled="true">
       <span class="badge">COMING SOON</span>
-      <h2>🔜 Coming Soon</h2>
+      <div class="icon" aria-hidden="true">🔜</div>
+      <h2>Coming Soon</h2>
       <p>Another game is being built. Stay tuned!</p>
       <p class="controls">Details to be announced.</p>
+      <span class="play">Coming soon</span>
     </div>
   </main>
 
