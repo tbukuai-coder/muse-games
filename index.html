@@ -22,6 +22,46 @@
     overflow-x: hidden;
   }
 
+  /* ---------- Animated background ---------- */
+  .bg {
+    position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+  }
+  /* twinkling star layers */
+  .bg::before, .bg::after {
+    content: ""; position: absolute; inset: 0;
+    background-repeat: repeat; animation: twinkle 4s ease-in-out infinite alternate;
+  }
+  .bg::before {
+    background-image: radial-gradient(circle, rgba(255,255,255,.85) 1px, transparent 1.6px);
+    background-size: 130px 130px; opacity: .5;
+  }
+  .bg::after {
+    background-image: radial-gradient(circle, rgba(255,217,77,.8) 1px, transparent 1.6px);
+    background-size: 190px 190px; background-position: 60px 90px; opacity: .35;
+    animation-duration: 6s; animation-delay: -2s;
+  }
+  @keyframes twinkle { from { opacity: .15; } to { opacity: .6; } }
+
+  /* drifting colour orbs */
+  .orb {
+    position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5;
+    will-change: transform;
+  }
+  .o1 { width: 420px; height: 420px; top: -120px; left: -80px;  background: #ff6b6b; animation: drift1 22s ease-in-out infinite alternate; }
+  .o2 { width: 480px; height: 480px; top: 5%;    right: -140px; background: #a855f7; animation: drift2 27s ease-in-out infinite alternate; }
+  .o3 { width: 380px; height: 380px; bottom: -140px; left: 28%; background: #22d3ee; opacity: .35; animation: drift1 25s ease-in-out infinite alternate-reverse; }
+  .o4 { width: 300px; height: 300px; bottom: 12%; right: 18%;   background: #ffd94d; opacity: .28; animation: drift2 20s ease-in-out infinite alternate-reverse; }
+  @keyframes drift1 {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(90px, 70px) scale(1.18); }
+  }
+  @keyframes drift2 {
+    from { transform: translate(0, 0) scale(1.12); }
+    to   { transform: translate(-80px, 90px) scale(.94); }
+  }
+  /* keep content above the background layer */
+  .pill, h1, .sub, .meta, main, footer { position: relative; z-index: 1; }
+
   /* ---------- Hero ---------- */
   .pill {
     font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase;
@@ -109,10 +149,17 @@
   @media (prefers-reduced-motion: reduce) {
     .card { animation: none; transition: none; }
     .card:hover { transform: none; }
+    .orb, .bg::before, .bg::after { animation: none; }
   }
 </style>
 </head>
 <body>
+  <div class="bg" aria-hidden="true">
+    <span class="orb o1"></span>
+    <span class="orb o2"></span>
+    <span class="orb o3"></span>
+    <span class="orb o4"></span>
+  </div>
   <span class="pill">🎮 Browser Games Collection</span>
   <h1>muse-games</h1>
   <p class="sub">Six worlds to explore — three ready to play right now.</p>
