@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Monument Valley — A Tiny Tribute</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,6 94,50 50,94 6,50' fill='%23e0634a'/%3E%3Cpolygon points='50,26 74,50 50,74 26,50' fill='%23ffd166'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; background:#f7b98a; font-family:'Quicksand',system-ui,sans-serif; }
+  #game { position:fixed; inset:0; display:block; touch-action:none; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position:fixed; top:0; left:0; right:0; z-index:20;
+    display:flex; align-items:flex-start; justify-content:space-between;
+    padding:16px 20px; pointer-events:none;
+    background:linear-gradient(to bottom, rgba(20,10,25,.20), transparent);
+  }
+  .topbar > * { pointer-events:auto; }
+  .brand {
+    font-family:'Cinzel',serif; font-weight:700; color:#fff; letter-spacing:.34em;
+    font-size:13px; text-shadow:0 1px 10px rgba(60,20,10,.45); line-height:1.5; user-select:none;
+  }
+  .brand span { display:block; font-size:9px; letter-spacing:.30em; opacity:.85; font-weight:500; }
+  .gem-pill {
+    display:inline-flex; align-items:center; gap:7px; margin-top:8px;
+    background:rgba(255,255,255,.20); border:1px solid rgba(255,255,255,.40);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    color:#fff; font-weight:700; font-size:13px; padding:5px 13px 5px 10px; border-radius:999px;
+    text-shadow:0 1px 4px rgba(0,0,0,.25); user-select:none;
+  }
+  .gem-pill .diamond { color:#ffd94d; font-size:14px; text-shadow:0 0 8px rgba(255,210,60,.8); }
+  #chapterLabel {
+    position:absolute; left:50%; top:20px; transform:translateX(-50%);
+    font-family:'Cinzel',serif; color:#fff; letter-spacing:.22em; font-size:14px; font-weight:700;
+    text-shadow:0 1px 12px rgba(60,20,10,.5); white-space:nowrap; user-select:none; text-align:center;
+  }
+  #chapterLabel small { display:block; font-family:'Quicksand'; letter-spacing:.08em; font-size:11px; font-weight:600; opacity:.9; margin-top:3px; }
+  .icon-row { display:flex; gap:8px; }
+  .icon-btn {
+    width:42px; height:42px; border-radius:50%; cursor:pointer;
+    background:rgba(255,255,255,.20); border:1px solid rgba(255,255,255,.45);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    color:#fff; font-size:18px; line-height:1; display:flex; align-items:center; justify-content:center;
+    transition:transform .15s ease, background .15s ease; font-family:'Quicksand';
+  }
+  .icon-btn:hover { transform:translateY(-2px) scale(1.06); background:rgba(255,255,255,.35); }
+  .icon-btn:active { transform:scale(.94); }
+  .icon-btn.muted { opacity:.45; text-decoration:line-through; }
+
+  /* ---------- chapter intro ---------- */
+  #chapterIntro {
+    position:fixed; top:20%; left:0; right:0; z-index:25; text-align:center; pointer-events:none;
+    opacity:0; transform:translateY(10px); transition:opacity .7s ease, transform .7s ease;
+  }
+  #chapterIntro.show { opacity:1; transform:translateY(0); }
+  #chapterIntro .over { font-size:12px; letter-spacing:.45em; color:#fff; text-shadow:0 1px 8px rgba(0,0,0,.4); font-weight:700; }
+  #chapterIntro .name {
+    font-family:'Cinzel',serif; font-size:clamp(30px,6vw,54px); font-weight:700; color:#fff;
+    letter-spacing:.14em; text-shadow:0 2px 24px rgba(60,20,10,.55); margin-top:6px;
+  }
+  #chapterIntro .rule { width:64px; height:2px; background:#fff; opacity:.75; margin:14px auto 0; border-radius:2px; }
+
+  /* ---------- toast & objective ---------- */
+  #toast {
+    position:fixed; left:50%; bottom:96px; transform:translate(-50%,12px); z-index:30;
+    max-width:min(520px,86vw); text-align:center; pointer-events:none;
+    background:rgba(24,16,34,.66); color:#fff; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.22); border-radius:16px; padding:12px 20px;
+    font-size:14px; font-weight:600; line-height:1.45; opacity:0; transition:opacity .3s ease, transform .3s ease;
+    box-shadow:0 10px 34px rgba(20,5,20,.35);
+  }
+  #toast.show { opacity:1; transform:translate(-50%,0); }
+  #objective {
+    position:fixed; left:18px; bottom:18px; z-index:20; pointer-events:none;
+    color:#fff; font-weight:700; font-size:13px; letter-spacing:.02em;
+    text-shadow:0 1px 10px rgba(60,20,10,.55); display:flex; align-items:center; gap:9px;
+  }
+  #objective .dot { width:9px; height:9px; border-radius:50%; background:#ffd94d; box-shadow:0 0 10px #ffd94d; animation:pulseDot 1.8s ease-in-out infinite; flex:none; }
+  @keyframes pulseDot { 0%,100%{transform:scale(1)} 50%{transform:scale(1.45)} }
+  #controlsHelp {
+    position:fixed; right:18px; bottom:18px; z-index:20; pointer-events:none; text-align:right;
+    color:rgba(255,255,255,.92); font-size:11.5px; font-weight:600; line-height:1.7;
+    text-shadow:0 1px 8px rgba(60,20,10,.6);
+  }
+  #controlsHelp b { color:#ffd94d; }
+
+  /* ---------- overlays / panels ---------- */
+  .overlay {
+    position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center;
+    padding:18px;
+  }
+  .overlay.hidden { display:none !important; }
+  #startScreen { background:radial-gradient(ellipse at center, rgba(26,12,32,.08) 0%, rgba(26,12,32,.38) 100%); }
+  #levelsModal, #completeModal { background:rgba(24,12,30,.42); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  .panel {
+    width:min(640px,94vw); max-height:92vh; overflow-y:auto; text-align:center;
+    background:rgba(255,251,243,.88); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border:1px solid rgba(255,255,255,.7); border-radius:28px;
+    padding:42px 38px 34px; color:#43302b;
+    box-shadow:0 30px 80px rgba(30,8,25,.45), inset 0 1px 0 #fff;
+    animation:panelIn .5s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  @keyframes panelIn { from{opacity:0; transform:translateY(22px) scale(.97)} to{opacity:1; transform:none} }
+  .eyebrow { font-size:11px; font-weight:700; letter-spacing:.34em; text-transform:uppercase; color:#c0563f; }
+  .panel h1 {
+    font-family:'Cinzel',serif; font-weight:700; font-size:clamp(38px,8vw,62px);
+    letter-spacing:.10em; line-height:1.12; margin:12px 0 6px; color:#38231f;
+  }
+  .panel h2 { font-family:'Cinzel',serif; font-weight:700; font-size:clamp(24px,5vw,34px); letter-spacing:.08em; color:#38231f; margin:10px 0 4px; }
+  .panel p { font-size:15px; line-height:1.65; color:#6d4c42; font-weight:500; max-width:460px; margin:8px auto 0; }
+  .howto { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:24px 0 6px; }
+  .howto .card {
+    background:rgba(255,255,255,.65); border:1px solid rgba(190,130,100,.25); border-radius:16px; padding:14px 10px 12px;
+  }
+  .howto .num { font-family:'Cinzel',serif; font-size:11px; letter-spacing:.2em; color:#c0563f; font-weight:700; }
+  .howto .glyph { font-size:24px; margin:6px 0 2px; color:#8a5a44; line-height:1; }
+  .howto .txt { font-size:12px; font-weight:600; line-height:1.5; color:#6d4c42; }
+  .btn-row { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:24px; }
+  .btn {
+    font-family:'Quicksand'; font-weight:700; font-size:15px; letter-spacing:.04em; cursor:pointer;
+    border-radius:999px; padding:14px 32px; border:none; transition:transform .15s ease, box-shadow .15s ease, background .15s;
+  }
+  .btn.primary { background:linear-gradient(135deg,#e0634a,#c74538); color:#fff; box-shadow:0 10px 26px rgba(199,69,56,.42); }
+  .btn.primary:hover { transform:translateY(-2px); box-shadow:0 14px 32px rgba(199,69,56,.5); }
+  .btn.ghost { background:rgba(255,255,255,.7); color:#7a4a3a; border:1px solid rgba(190,130,100,.4); }
+  .btn.ghost:hover { transform:translateY(-2px); background:#fff; }
+  .btn:active { transform:scale(.96); }
+  .fineprint { margin-top:18px; font-size:11.5px; letter-spacing:.14em; color:#a37a68; font-weight:700; text-transform:uppercase; }
+  .complete-gems { font-size:26px; margin:14px 0 2px; letter-spacing:.18em; color:#8a5a44; }
+  .complete-gems .on { color:#f2b705; text-shadow:0 0 12px rgba(242,183,5,.7); }
+  .quote { font-family:'Cinzel',serif; font-style:italic; font-size:16px; color:#8a5a44; margin-top:10px; }
+
+  /* ---------- level select ---------- */
+  #levelGrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:22px; text-align:left; }
+  .level-card {
+    font-family:'Quicksand'; cursor:pointer; text-align:left; border-radius:18px; padding:16px 16px 14px;
+    border:1px solid rgba(190,130,100,.3); background:rgba(255,255,255,.7); color:#43302b;
+    transition:transform .15s ease, box-shadow .15s ease; position:relative;
+  }
+  .level-card:hover:not(:disabled) { transform:translateY(-3px); box-shadow:0 12px 28px rgba(120,60,40,.25); background:#fff; }
+  .level-card:disabled { opacity:.45; cursor:not-allowed; }
+  .level-card .roman { font-family:'Cinzel',serif; font-size:11px; letter-spacing:.24em; color:#c0563f; font-weight:700; }
+  .level-card .lname { font-family:'Cinzel',serif; font-weight:700; font-size:16px; margin:6px 0 3px; line-height:1.25; }
+  .level-card .lsub { font-size:11.5px; color:#97735f; font-weight:600; line-height:1.45; }
+  .level-card .lgems { margin-top:9px; font-size:13px; letter-spacing:.12em; color:#b08a74; }
+  .level-card .lgems .on { color:#f2b705; }
+  .level-card .lock { position:absolute; top:12px; right:14px; font-size:11px; font-weight:700; letter-spacing:.14em; color:#a37a68; }
+  .level-card.current { outline:2px solid #e0634a; outline-offset:2px; }
+
+  @media (max-width:640px) {
+    .brand { font-size:10px; letter-spacing:.22em; }
+    #chapterLabel { display:none; }
+    #controlsHelp { display:none; }
+    .howto { grid-template-columns:1fr; gap:8px; }
+    .howto .card { display:flex; align-items:center; gap:12px; text-align:left; padding:10px 14px; }
+    .howto .glyph { margin:0; flex:none; }
+    .panel { padding:30px 22px 26px; }
+    #objective { bottom:14px; left:14px; font-size:12px; }
+    #toast { bottom:64px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- top bar -->
+<div class="topbar">
+  <div>
+    <div class="brand">MONUMENT VALLEY<span>A TINY TRIBUTE</span></div>
+    <div class="gem-pill" id="gemPill" title="Gems found in this chapter"><span class="diamond">◆</span><span id="gemCount">0 / 2</span></div>
+  </div>
+  <div id="chapterLabel">CHAPTER I<small></small></div>
+  <div class="icon-row">
+    <button class="icon-btn" id="hintBtn" title="Hint (H)">?</button>
+    <button class="icon-btn" id="soundBtn" title="Sound on/off (M)">♪</button>
+    <button class="icon-btn" id="restartBtn" title="Restart chapter (R)">↺</button>
+    <button class="icon-btn" id="menuBtn" title="Chapters">≡</button>
+  </div>
+</div>
+
+<div id="chapterIntro">
+  <div class="over" id="introOver">CHAPTER I</div>
+  <div class="name" id="introName">A Small Gap</div>
+  <div class="rule"></div>
+</div>
+
+<div id="toast"></div>
+<div id="objective"><span class="dot"></span><span id="objectiveText">Cross the gap to the gate.</span></div>
+<div id="controlsHelp">
+  <b>Tap a glowing tile</b> to walk &nbsp;·&nbsp; <b>Drag pillars</b> &amp; <b>spin rings</b> to bend the world<br>
+  Perspective is the only law here.
+</div>
+
+<!-- start screen -->
+<div class="overlay" id="startScreen">
+  <div class="panel">
+    <div class="eyebrow">An impossible-architecture puzzle</div>
+    <h1>Monument<br>Valley</h1>
+    <p>Guide the princess through a world that cannot exist — until you turn it. Slide pillars, spin towers, and let perspective stitch broken paths back together.</p>
+    <div class="howto">
+      <div class="card"><div class="num">STEP</div><div class="glyph">☝</div><div class="txt"><b>Tap a tile</b> and she will walk there, if a path exists.</div></div>
+      <div class="card"><div class="num">DRAG</div><div class="glyph">↔</div><div class="txt"><b>Drag a pillar</b> until the broken world clicks into place.</div></div>
+      <div class="card"><div class="num">SPIN</div><div class="glyph">⟳</div><div class="txt"><b>Spin a ring</b> to rotate a tower and open a new way.</div></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn primary" id="playBtn">▶&ensp;Begin</button>
+      <button class="btn ghost" id="chaptersBtnStart">Chapters</button>
+    </div>
+    <div class="fineprint">5 chapters &ensp;·&ensp; hidden gems &ensp;·&ensp; no timers, only wonder</div>
+  </div>
+</div>
+
+<!-- level complete -->
+<div class="overlay hidden" id="completeModal">
+  <div class="panel">
+    <div class="eyebrow">Chapter Complete</div>
+    <h2 id="completeTitle">A Small Gap</h2>
+    <div class="complete-gems" id="completeGems"></div>
+    <p id="completeText">You crossed the gap.</p>
+    <div class="quote" id="completeQuote">“The way was there all along. You only had to look at it differently.”</div>
+    <div class="btn-row">
+      <button class="btn primary" id="nextBtn">Next Chapter →</button>
+      <button class="btn ghost" id="replayBtn">Replay</button>
+      <button class="btn ghost" id="chaptersBtnDone">Chapters</button>
+    </div>
+  </div>
+</div>
+
+<!-- chapters -->
+<div class="overlay hidden" id="levelsModal">
+  <div class="panel" style="width:min(720px,94vw)">
+    <div class="eyebrow">The Journey</div>
+    <h2>Chapters</h2>
+    <p style="margin-top:2px">Five impossible places. Each solved by looking at the same world from a new angle.</p>
+    <div id="levelGrid"></div>
+    <div class="btn-row"><button class="btn ghost" id="closeLevelsBtn">Close</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============================================================
+   MONUMENT VALLEY — a tiny tribute
+   Isometric impossible-architecture puzzle on a single canvas.
+   Core idea: world geometry is a graph of tiles. Draggable
+   sliders & rotating towers *move* tiles in 3D; an edge exists
+   only while its two tiles are truly adjacent — so dragging
+   geometry literally creates paths out of thin air.
+   ============================================================ */
+
+/* ---------------- level data ---------------- */
+const N = (id,x,y,z,extra) => Object.assign({id,x,y,z}, extra||{});
+const ROMAN = ['I','II','III','IV','V'];
+
+const LEVELS = [
+  {
+    name:'A Small Gap',
+    objective:'Cross the gap to the gate.',
+    hint:'Tap a glowing tile to walk there. Then drag the loose pillar forward — watch for the click when the path becomes whole again.',
+    quote:'“The way was there all along. You only had to look at it differently.”',
+    outro:'You crossed the gap. Some distances are only suggested by the eye.',
+    palette:{ skyTop:'#ffe9c9', skyBot:'#ffab87', sun:'#fff3b0', sunCore:'#fffbe8',
+      mFar:'rgba(232,160,127,.55)', mNear:'rgba(201,123,99,.75)',
+      nodeTop:'#fff1dd', nodeFront:'#eec39f', nodeRight:'#d99a76',
+      pillarFront:'#dfa87e', pillarRight:'#c4845f',
+      edgeTop:'#ffedd2', accent:'#d95f4b', accent2:'#f2b705', gem:'#ffb703', roof:'#b6543f' },
+    nodes:[
+      N('s',0,2,0,{start:true}), N('n1',1,2,0), N('n2',2,2,0),
+      N('g1',2,1,0,{gem:true}),
+      N('bridge',3,3,0), N('n3',4,2,0), N('goal',5,2,0,{goal:true}),
+    ],
+    edges:[['s','n1'],['n1','n2'],['n2','g1'],['n2','bridge'],['bridge','n3'],['n3','goal']],
+    interactives:[
+      { id:'bridgePillar', type:'slider', axis:{x:0,y:-1,z:0}, amount:1, value:0, snaps:[0,1], nodes:['bridge'], label:'Drag the pillar' },
+    ],
+    deco:[ {x:-1.6,y:1,top:1.7,w:.44,roof:true}, {x:1.5,y:-1.3,top:1.1,w:.4},
+           {x:4,y:-1.3,top:2,w:.5,roof:true}, {x:-0.5,y:4.6,top:1.3,w:.42},
+           {x:6.2,y:0.8,top:1.4,w:.46,roof:true} ],
+  },
+  {
+    name:'The Turning Tower',
+    objective:'Spin the tower arm to bridge the chasm.',
+    hint:'Drag in a circle around the tall tower (or drag its arm). One quarter-turn swings the arm across the gap.',
+    quote:'“Everything turns. Even the impossible, given time and a willing hand.”',
+    outro:'For a moment, north and east agreed to be the same place.',
+    palette:{ skyTop:'#11333f', skyBot:'#4d8a7d', sun:'#ffe9b8', sunCore:'#fff6da',
+      mFar:'rgba(64,110,105,.6)', mNear:'rgba(34,74,72,.85)',
+      nodeTop:'#e2f4e7', nodeFront:'#a9cbb4', nodeRight:'#7fa893',
+      pillarFront:'#5f8a76', pillarRight:'#476a5c',
+      edgeTop:'#dcf2e2', accent:'#ff8c69', accent2:'#ffd166', gem:'#7bf1ff', roof:'#c7503f' },
+    nodes:[
+      N('s',0,2,0,{start:true}), N('a',1,2,0), N('b',2,2,0),
+      N('pivot',3,2,0), N('arm',3,1,0),
+      N('c',5,2,0), N('gc',5,1,0,{gem:true}), N('d',6,2,0), N('goal',7,2,0,{goal:true}),
+    ],
+    edges:[['s','a'],['a','b'],['b','pivot'],['pivot','arm'],['arm','c'],['c','gc'],['c','d'],['d','goal']],
+    interactives:[
+      { id:'wheel', type:'rotate', center:{x:3,y:2}, angle:0, nodes:['arm'], label:'Spin the tower' },
+    ],
+    deco:[ {x:-1.6,y:1,top:1.9,w:.45,roof:true}, {x:2,y:-1.3,top:1.2,w:.4},
+           {x:5.5,y:-1.3,top:2.1,w:.5,roof:true}, {x:-0.5,y:4.6,top:1.3,w:.42},
+           {x:8.4,y:0.8,top:1.5,w:.46,roof:true} ],
+  },
+  {
+    name:"The Stair That Wasn't",
+    objective:'Raise the lift to the exact middle step.',
+    hint:'Drag the lift platform up and down. It must sit halfway — joining the low path to the high one — neither at the bottom nor the top.',
+    quote:'“A staircase is just a cliff that learned good manners.”',
+    outro:'Up and down are only opinions, held firmly by architects.',
+    palette:{ skyTop:'#2d1b4e', skyBot:'#b5658d', sun:'#f7e8ff', sunCore:'#ffffff',
+      mFar:'rgba(120,80,150,.55)', mNear:'rgba(72,45,110,.85)',
+      nodeTop:'#f3e5ff', nodeFront:'#c9a8dd', nodeRight:'#a37fc2',
+      pillarFront:'#8a64ad', pillarRight:'#6d4d8f',
+      edgeTop:'#eedcff', accent:'#ffd166', accent2:'#ff8fab', gem:'#7bf1ff', roof:'#e8b4d8' },
+    nodes:[
+      N('s',0,2,0,{start:true}), N('a',1,2,0), N('ga',1,1,0,{gem:true}), N('b',2,2,0),
+      N('lift',3,2,0),
+      N('c',4,2,2), N('d',5,2,2), N('goal',6,2,2,{goal:true}),
+    ],
+    edges:[['s','a'],['a','ga'],['a','b'],['b','lift'],['lift','c'],['c','d'],['d','goal']],
+    interactives:[
+      { id:'lift', type:'slider', axis:{x:0,y:0,z:1}, amount:2, value:0, snaps:[0,0.5,1], nodes:['lift'], label:'Raise the lift' },
+    ],
+    deco:[ {x:-1.6,y:1,top:1.6,w:.44}, {x:2,y:-1.3,top:2.3,w:.46,roof:true},
+           {x:5,y:-1.3,top:3,w:.52,roof:true}, {x:-0.5,y:4.6,top:1.4,w:.42},
+           {x:7.6,y:0.8,top:2.2,w:.48,roof:true} ],
+  },
+  {
+    name:'Two Bridges',
+    objective:'Two bridges. One gate. Turn, then slide.',
+    hint:'First spin the tower arm to reach the far shore — then slide the loose pillar into the row to reach the gate.',
+    quote:'“Once is an accident. Twice is architecture.”',
+    outro:'Some doors only exist while you are busy elsewhere opening other doors.',
+    palette:{ skyTop:'#bfe9dc', skyBot:'#f9e79f', sun:'#fff3b0', sunCore:'#fffbe8',
+      mFar:'rgba(130,190,160,.55)', mNear:'rgba(84,150,125,.75)',
+      nodeTop:'#fffbe8', nodeFront:'#e8d9ae', nodeRight:'#cfb57e',
+      pillarFront:'#bd9c66', pillarRight:'#a17f4e',
+      edgeTop:'#fff6da', accent:'#2a9d8f', accent2:'#e76f51', gem:'#ffd60a', roof:'#2a9d8f' },
+    nodes:[
+      N('s',0,2,0,{start:true}), N('a',1,2,0), N('b',2,2,0),
+      N('pivot',3,2,0), N('arm',3,1,0),
+      N('c',5,2,0), N('gc',5,1,0,{gem:true}), N('d',6,2,0),
+      N('gate',7,3,0), N('e',8,2,0), N('goal',9,2,0,{goal:true}),
+    ],
+    edges:[['s','a'],['a','b'],['b','pivot'],['pivot','arm'],['arm','c'],['c','gc'],['c','d'],['d','gate'],['gate','e'],['e','goal']],
+    interactives:[
+      { id:'wheel', type:'rotate', center:{x:3,y:2}, angle:0, nodes:['arm'], label:'Spin the tower' },
+      { id:'gatePillar', type:'slider', axis:{x:0,y:-1,z:0}, amount:1, value:0, snaps:[0,1], nodes:['gate'], label:'Slide the gate pillar' },
+    ],
+    deco:[ {x:-1.6,y:1,top:1.8,w:.44,roof:true}, {x:3,y:-1.3,top:1.3,w:.4},
+           {x:7.5,y:-1.3,top:2.1,w:.5,roof:true}, {x:-0.5,y:5.2,top:1.4,w:.44},
+           {x:10.6,y:0.8,top:1.5,w:.46,roof:true} ],
+  },
+  {
+    name:'The Monument',
+    objective:'Ascend the Monument and claim the crown.',
+    hint:'Climb the stairs, spin the high arm a quarter-turn, then raise the final lift diagonally into place.',
+    quote:'“You did not climb the monument. The monument, politely, rearranged itself until you could.”',
+    outro:'Every valley ends the same way: by becoming a mountain you already understand.',
+    palette:{ skyTop:'#141b3d', skyBot:'#ff8f6b', sun:'#ffd29d', sunCore:'#fff1d6',
+      mFar:'rgba(90,80,150,.55)', mNear:'rgba(46,42,96,.88)',
+      nodeTop:'#ffe8d6', nodeFront:'#e8b48f', nodeRight:'#cf8f66',
+      pillarFront:'#a86a52', pillarRight:'#85513d',
+      edgeTop:'#ffe3c2', accent:'#ff6b6b', accent2:'#ffd166', gem:'#ffe45e', roof:'#ffd166' },
+    nodes:[
+      N('s',0,2,0,{start:true}), N('a',1,2,0), N('b',2,2,1), N('g1',2,1,1,{gem:true}),
+      N('c',3,2,2), N('pivot',4,2,2), N('arm',4,1,2),
+      N('d',6,2,2), N('g2',6,1,2,{gem:true}),
+      N('lift',6,3,2), N('e',7,2,4,{gem:true}), N('goal',8,2,4,{goal:true}),
+    ],
+    edges:[['s','a'],['a','b'],['b','c'],['b','g1'],['c','pivot'],['pivot','arm'],['arm','d'],['d','g2'],['d','lift'],['lift','e'],['e','goal']],
+    interactives:[
+      { id:'wheel', type:'rotate', center:{x:4,y:2}, angle:0, nodes:['arm'], label:'Spin the high arm' },
+      { id:'lift2', type:'slider', axis:{x:0,y:-1,z:1}, amount:1, value:0, snaps:[0,1], nodes:['lift'], label:'Raise the final lift' },
+    ],
+    deco:[ {x:-1.6,y:1,top:2.2,w:.46,roof:true}, {x:3,y:-1.3,top:2.8,w:.5},
+           {x:6.8,y:-1.3,top:3.4,w:.54,roof:true}, {x:-0.5,y:5.2,top:1.7,w:.44},
+           {x:9.8,y:0.8,top:2.4,w:.5,roof:true} ],
+  },
+];
+
+/* ---------------- save data ---------------- */
+const SAVE_KEY = 'monument-valley-tiny-v1';
+let save = { unlocked:0, completed:{}, bestGems:{} };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) save = Object.assign(save, JSON.parse(raw));
+} catch(e){ /* private mode etc. — play session-only */ }
+function persist(){ try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){} }
+function continueIndex(){
+  for (let i=0;i<LEVELS.length;i++) if (!save.completed[i]) return i;
+  return 0;
+}
+
+/* ---------------- canvas & view ---------------- */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W=0, H=0, DPR=1;
+const view = { ox:0, oy:0, scale:1 };
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio||1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  canvas.width = Math.round(W*DPR); canvas.height = Math.round(H*DPR);
+  canvas.style.width = W+'px'; canvas.style.height = H+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  if (state.level) computeView();
+  buildMountains();
+}
+window.addEventListener('resize', resize);
+
+/* raw isometric projection (scale=1), then fitted by computeView */
+function projRaw(x,y,z){ return { x:(x-y)*38, y:(x+y)*19 - z*36 }; }
+function proj(x,y,z){
+  const r = projRaw(x,y,z);
+  return { x: view.ox + r.x*view.scale, y: view.oy + r.y*view.scale };
+}
+function computeView(){
+  const lvl = state.level; if (!lvl) return;
+  let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  const eat=(x,y,z)=>{ const r=projRaw(x,y,z); if(r.x<minX)minX=r.x; if(r.x>maxX)maxX=r.x; if(r.y<minY)minY=r.y; if(r.y>maxY)maxY=r.y; };
+  lvl.nodes.forEach(n=>{
+    eat(n.x,n.y,n.z+1.6);            // arch headroom
+    eat(n.x,n.y,(n.z||0)-4.6);       // pillar feet
+    eat(n.x-0.6,n.y-0.6,n.z); eat(n.x+0.6,n.y+0.6,n.z);
+  });
+  lvl.deco.forEach(d=>{ eat(d.x,d.y,d.top+1); eat(d.x,d.y,-4.6); });
+  const w = Math.max(1,(maxX-minX)+70), h = Math.max(1,(maxY-minY)+70);
+  view.scale = Math.max(0.34, Math.min(1.22, Math.min((W*0.94)/w, (H*0.80)/h)));
+  view.ox = W/2 - ((minX+maxX)/2)*view.scale;
+  view.oy = H*0.545 - ((minY+maxY)/2)*view.scale;
+}
+
+/* ---------------- game state ---------------- */
+const state = {
+  levelIndex:0, level:null, byId:{}, startId:'s', goalId:'goal',
+  interactives:[], gemsTotal:0, gemsCollected:new Set(),
+  player:{ nodeId:'s', x:0,y:0,z:0, facing:1 },
+  walk:null, drag:null, hoverNode:null, hoverInter:null,
+  trail:[], totem:{ x:0,y:0,z:0, moving:false },
+  completed:false, started:false,
+  pulseUntil:0, time:0, stepNote:0,
+  soundOn:true, lastPad:0,
+};
+const totalGems = idx => LEVELS[idx].nodes.filter(n=>n.gem).length;
+
+/* ---------------- geometry: node positions (with interactives) ---------------- */
+function nodePos(id, override){
+  const n = state.byId[id]; if (!n) return {x:0,y:0,z:0};
+  let p = { x:n.x, y:n.y, z:n.z };
+  for (const inter of state.interactives){
+    if (!inter.nodes.includes(id)) continue;
+    const isOver = override && override.inter===inter;
+    if (inter.type==='slider'){
+      const v = isOver ? override.value : inter.value;
+      p.x += inter.axis.x * v * inter.amount;
+      p.y += inter.axis.y * v * inter.amount;
+      p.z += inter.axis.z * v * inter.amount;
+    } else if (inter.type==='rotate'){
+      const ang = isOver ? override.angle : inter.angle;
+      const dx = p.x - inter.center.x, dy = p.y - inter.center.y;
+      const c = Math.cos(ang), s = Math.sin(ang);
+      p.x = inter.center.x + dx*c - dy*s;
+      p.y = inter.center.y + dx*s + dy*c;
+    }
+  }
+  return p;
+}
+function edgeActive(idA, idB){
+  const a = nodePos(idA), b = nodePos(idB);
+  const dx=a.x-b.x, dy=a.y-b.y, dz=Math.abs(a.z-b.z);
+  const horiz = Math.sqrt(dx*dx+dy*dy);
+  if (horiz < 0.4) return dz>0.4 && dz<=1.26;      // stacked lift steps
+  return horiz>=0.55 && horiz<=1.26 && dz<=1.26;   // neighbours or a stair step
+}
+function adjacency(){
+  const adj = {}; Object.keys(state.byId).forEach(id=>adj[id]=[]);
+  for (const [a,b] of state.level.edges){
+    if (edgeActive(a,b)){ adj[a].push(b); adj[b].push(a); }
+  }
+  return adj;
+}
+function findPath(from, to){
+  if (from===to) return [from];
+  const adj = adjacency();
+  const prev = {}; prev[from]=null;
+  const q=[from];
+  while (q.length){
+    const cur=q.shift();
+    for (const nb of adj[cur]){
+      if (!(nb in prev)){ prev[nb]=cur; if (nb===to){ q.length=0; break; } q.push(nb); }
+    }
+  }
+  if (!(to in prev)) return null;
+  const path=[]; let c=to;
+  while (c!==null){ path.unshift(c); c=prev[c]; }
+  return path;
+}
+function reachableFrom(from){
+  const adj = adjacency(); const seen=new Set([from]); const q=[from];
+  while(q.length){ const cur=q.shift(); for(const nb of adj[cur]) if(!seen.has(nb)){ seen.add(nb); q.push(nb); } }
+  return seen;
+}
+
+/* ---------------- audio (all synthesised, no assets) ---------------- */
+let AC=null, masterGain=null;
+function initAudio(){
+  if (AC) { if (AC.state==='suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext||window.webkitAudioContext)();
+    masterGain = AC.createGain(); masterGain.gain.value = state.soundOn?0.55:0;
+    masterGain.connect(AC.destination);
+  } catch(e){ AC=null; }
+}
+function tone(freq, t0, dur, type, vol, slideTo){
+  if (!AC || !state.soundOn) return;
+  const t = AC.currentTime + (t0||0);
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type||'sine'; o.frequency.setValueAtTime(freq,t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t+dur);
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vol||0.12, t+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t+dur+0.05);
+}
+const SCALE_NOTES = [392,440,523.25,587.33,659.25,783.99,880,1046.5];
+function pluckStep(){ const f=SCALE_NOTES[state.stepNote % SCALE_NOTES.length]; tone(f,0,0.5,'triangle',0.07); tone(f*2,0,0.25,'sine',0.018); }
+function chimeGem(){ tone(1318.5,0,0.7,'sine',0.10); tone(1760,0.09,0.9,'sine',0.08); }
+function snapClick(){ tone(240,0,0.12,'square',0.05,140); tone(880,0.02,0.18,'sine',0.05); }
+function dullThud(){ tone(150,0,0.22,'sine',0.10,90); }
+function fanfare(){ [523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>{ tone(f,i*0.11,1.1,'triangle',0.09); tone(f*2,i*0.11,0.6,'sine',0.03); }); }
+const PAD_ROOTS = [110, 98, 87.31, 130.81, 73.42];
+function ambientPad(){
+  const root = PAD_ROOTS[state.levelIndex % PAD_ROOTS.length];
+  [1, 1.5, 2.02].forEach((m,i)=> tone(root*m, i*0.4, 7, 'sine', 0.022));
+}
+
+/* ---------------- DOM helpers ---------------- */
+const $ = id => document.getElementById(id);
+const toastEl=$('toast'), objectiveEl=$('objectiveText'), chapterEl=$('chapterLabel');
+let toastTimer=null;
+function toast(msg, ms){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toastEl.classList.remove('show'), ms||3200);
+}
+let introTimer=null;
+function showChapterIntro(){
+  const lvl=state.level;
+  $('introOver').textContent = 'CHAPTER ' + ROMAN[state.levelIndex];
+  $('introName').textContent = lvl.name;
+  chapterEl.innerHTML = 'CHAPTER '+ROMAN[state.levelIndex] + '<small>'+lvl.name+'</small>';
+  const el=$('chapterIntro');
+  el.classList.add('show');
+  clearTimeout(introTimer);
+  introTimer=setTimeout(()=>el.classList.remove('show'), 2600);
+}
+function updateGemHUD(){
+  $('gemCount').textContent = state.gemsCollected.size + ' / ' + state.gemsTotal;
+}
+function pulseHandles(ms){ state.pulseUntil = performance.now() + (ms||3000); }
+
+/* ---------------- level loading ---------------- */
+function loadLevel(idx, showIntro){
+  state.levelIndex = idx;
+  state.level = LEVELS[idx];
+  state.byId = {};
+  state.level.nodes.forEach(n=>state.byId[n.id]=n);
+  state.startId = (state.level.nodes.find(n=>n.start)||{}).id || 's';
+  state.goalId  = (state.level.nodes.find(n=>n.goal)||{}).id || 'goal';
+  state.interactives = JSON.parse(JSON.stringify(state.level.interactives||[]));
+  state.gemsTotal = totalGems(idx);
+  state.gemsCollected = new Set();
+  state.completed = false;
+  state.walk = null; state.drag = null;
+  state.trail = [state.startId];
+  state.stepNote = 0;
+  const sp = nodePos(state.startId);
+  state.player = { nodeId:state.startId, x:sp.x, y:sp.y, z:sp.z, facing:1 };
+  state.totem = { x:sp.x, y:sp.y, z:sp.z, moving:false };
+  state.particles.length = 0; state.floatTexts.length = 0;
+  computeView(); buildMountains();
+  document.body.style.background = state.level.palette.skyBot;
+  objectiveEl.textContent = state.level.objective;
+  chapterEl.innerHTML = 'CHAPTER '+ROMAN[idx] + '<small>'+state.level.name+'</small>';
+  updateGemHUD();
+  pulseHandles(4500);
+  if (showIntro) showChapterIntro();
+}
+
+/* ---------------- particles / ambient critters ---------------- */
+const particles = [];
+const floatTexts = [];
+state.particles = particles; state.floatTexts = floatTexts;
+function burst(sx, sy, colors, count, power){
+  for (let i=0;i<(count||16);i++){
+    const a = Math.random()*Math.PI*2, sp = (0.3+Math.random()*0.7)*(power||1);
+    particles.push({ x:sx, y:sy, vx:Math.cos(a)*sp*60, vy:Math.sin(a)*sp*60-40,
+      life:0, ttl:0.8+Math.random()*0.9, size:2+Math.random()*3.5,
+      color:colors[i%colors.length], rot:Math.random()*Math.PI, vr:(Math.random()-0.5)*8 });
+  }
+}
+function floatText(sx, sy, text, color){
+  floatTexts.push({ x:sx, y:sy, text, color:color||'#ffd94d', t:0 });
+}
+const clouds = [];
+for (let i=0;i<7;i++) clouds.push({ x:Math.random(), y:0.06+Math.random()*0.3, s:0.5+Math.random()*0.9, v:0.006+Math.random()*0.01 });
+const birds = [];
+for (let i=0;i<3;i++) birds.push({ x:Math.random(), y:0.12+Math.random()*0.22, v:0.02+Math.random()*0.02, ph:Math.random()*6 });
+const dust = [];
+for (let i=0;i<36;i++) dust.push({ x:Math.random(), y:Math.random(), s:1+Math.random()*2, ph:Math.random()*6.28 });
+
+let mountFar=[], mountNear=[];
+function mulberry(seed){ return function(){ seed|=0; seed=seed+0x6D2B79F5|0; let t=Math.imul(seed^seed>>>15,1|seed); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function buildMountains(){
+  if (!state.level) return;
+  const rnd = mulberry(1234 + state.levelIndex*777);
+  const ridge = (base, amp, n) => { const pts=[]; for(let i=0;i<=n;i++) pts.push({x:i/n, y: base - rnd()*amp - (i%2? amp*0.25:0)}); return pts; };
+  mountFar  = ridge(0.74, 0.30, 14);
+  mountNear = ridge(0.86, 0.22, 10);
+}
+function drawRidge(pts, fill){
+  if (pts.length<2) return;
+  ctx.beginPath();
+  ctx.moveTo(-20, H+20);
+  pts.forEach(p=>ctx.lineTo(p.x*W, p.y*H));
+  ctx.lineTo(W+20, H+20); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+}
+
+/* ---------------- drawing helpers ---------------- */
+function poly(pts, fill){
+  ctx.beginPath();
+  pts.forEach((p,i)=> i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+  ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+}
+function drawCuboid(cx,cy,zBot,zTop,half,pal,roof){
+  const c = (dx,dy,z)=>proj(cx+dx, cy+dy, z);
+  const t00=c(-half,-half,zTop), t10=c(half,-half,zTop), t11=c(half,half,zTop), t01=c(-half,half,zTop);
+  const b10=c(half,-half,zBot), b11=c(half,half,zBot), b01=c(-half,half,zBot);
+  poly([t10,t11,b11,b10], pal.pillarRight);        // east face
+  poly([t11,t01,b01,b11], pal.pillarFront);        // south face
+  poly([t00,t10,t11,t01], pal.nodeTop);            // top
+  if (roof){
+    const apex = c(0,0,zTop+half*1.9);
+    poly([t10,t11,apex], shade(pal.roof, -18));
+    poly([t11,t01,apex], shade(pal.roof, 10));
+  }
+}
+function shade(hex, amt){
+  const m = hex.replace('#','');
+  let r=parseInt(m.slice(0,2),16), g=parseInt(m.slice(2,4),16), b=parseInt(m.slice(4,6),16);
+  r=Math.max(0,Math.min(255,r+amt)); g=Math.max(0,Math.min(255,g+amt)); b=Math.max(0,Math.min(255,b+amt));
+  return 'rgb('+r+','+g+','+b+')';
+}
+function ellipse(x,y,rx,ry,fill){
+  ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.fillStyle=fill; ctx.fill();
+}
+function ringOnPlatform(pos, rx, color, alpha, lw){
+  const s = proj(pos.x,pos.y,pos.z+0.02);
+  ctx.beginPath(); ctx.ellipse(s.x,s.y,rx,rx*0.5,0,0,Math.PI*2);
+  ctx.strokeStyle=color; ctx.globalAlpha=alpha; ctx.lineWidth=lw||3; ctx.stroke(); ctx.globalAlpha=1;
+}
+
+/* ---------------- entity drawing ---------------- */
+function drawEdge(aId,bId,active){
+  const pal = state.level.palette;
+  const a = nodePos(aId), b = nodePos(bId);
+  const dx=b.x-a.x, dy=b.y-a.y, len=Math.sqrt(dx*dx+dy*dy);
+  if (len<0.05) return;
+  let px=-dy/len, py=dx/len;
+  // choose the perp that faces the viewer (screen-down)
+  const probe = proj(px,py,0), probe0 = proj(0,0,0);
+  if (probe.y < probe0.y){ px=-px; py=-py; }
+  const hw=0.30, thick=0.22;
+  const c=(p,sx,sy,z)=>proj(p.x+px*sx, p.y+py*sx, z);
+  const A1=c(a, 1,0, a.z-0.04), A2=c(a,-1,0, a.z-0.04), B1=c(b, 1,0, b.z-0.04), B2=c(b,-1,0, b.z-0.04);
+  const A1b=proj(a.x+px*hw, a.y+py*hw, a.z-0.04-thick), B1b=proj(b.x+px*hw, b.y+py*hw, b.z-0.04-thick);
+  if (active){
+    poly([A1,B1,B1b,A1b], pal.pillarFront);          // front face
+    poly([A2,B2,B1,A1], pal.edgeTop);                // top ribbon
+    if (Math.abs(b.z-a.z)>0.08){                     // stair seam
+      const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, mz=(a.z+b.z)/2;
+      const m1=proj(mx+px*hw,my+py*hw,mz-0.04), m2=proj(mx-px*hw,my-py*hw,mz-0.04);
+      ctx.beginPath(); ctx.moveTo(m1.x,m1.y); ctx.lineTo(m2.x,m2.y);
+      ctx.strokeStyle='rgba(90,50,35,.28)'; ctx.lineWidth=2; ctx.stroke();
+    }
+  } else {
+    const s1=proj(a.x,a.y,a.z+0.02), s2=proj(b.x,b.y,b.z+0.02);
+    ctx.save(); ctx.setLineDash([4,7]);
+    ctx.beginPath(); ctx.moveTo(s1.x,s1.y); ctx.lineTo(s2.x,s2.y);
+    ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=2; ctx.stroke(); ctx.restore();
+  }
+}
+function drawGem(pos, phase, big){
+  const pal=state.level.palette;
+  const s = proj(pos.x,pos.y,pos.z);
+  const bob = Math.sin(state.time*2.6+phase)*4*view.scale;
+  const sc = (big?1.5:1)*Math.max(0.7,view.scale);
+  const cx=s.x, cy=s.y-20*sc+bob;
+  ctx.save();
+  ctx.shadowColor = pal.gem; ctx.shadowBlur = big?22:13;
+  poly([{x:cx,y:cy-11*sc},{x:cx+8*sc,y:cy},{x:cx,y:cy+11*sc},{x:cx-8*sc,y:cy}], pal.gem);
+  ctx.shadowBlur=0;
+  poly([{x:cx,y:cy-11*sc},{x:cx+8*sc,y:cy},{x:cx,y:cy},{x:cx-8*sc,y:cy}], 'rgba(255,255,255,.45)');
+  ctx.restore();
+}
+function drawGoalArch(pos, isFinal){
+  const pal=state.level.palette;
+  const s=proj(pos.x,pos.y,pos.z);
+  const u=Math.max(0.65,view.scale);
+  const w=34*u, h=52*u, pw=7*u;
+  const glowPulse = 0.55+0.25*Math.sin(state.time*2.2);
+  // glowing doorway
+  const grad = ctx.createLinearGradient(0,s.y-h,0,s.y);
+  grad.addColorStop(0,'rgba(255,240,190,'+(glowPulse+0.3)+')');
+  grad.addColorStop(1,'rgba(255,200,110,'+(glowPulse*0.55)+')');
+  ctx.fillStyle=grad;
+  ctx.beginPath();
+  ctx.moveTo(s.x-w/2+pw, s.y); ctx.lineTo(s.x-w/2+pw, s.y-h+10*u);
+  ctx.quadraticCurveTo(s.x, s.y-h-4*u, s.x+w/2-pw, s.y-h+10*u);
+  ctx.lineTo(s.x+w/2-pw, s.y); ctx.closePath(); ctx.fill();
+  // posts + lintel
+  ctx.fillStyle = shade(pal.roof,-6);
+  ctx.fillRect(s.x-w/2, s.y-h, pw, h);
+  ctx.fillRect(s.x+w/2-pw, s.y-h, pw, h);
+  ctx.beginPath();
+  const ly=s.y-h-9*u;
+  ctx.moveTo(s.x-w/2-5*u,ly+9*u); ctx.lineTo(s.x-10*u,ly-4*u); ctx.lineTo(s.x+10*u,ly-4*u); ctx.lineTo(s.x+w/2+5*u,ly+9*u);
+  ctx.closePath(); ctx.fill();
+  if (isFinal){
+    // the crown
+    const cy2 = ly-16*u + Math.sin(state.time*2)*3*u;
+    const cw=15*u;
+    ctx.save(); ctx.shadowColor='#ffd94d'; ctx.shadowBlur=16;
+    poly([{x:s.x-cw,y:cy2+8*u},{x:s.x-cw,y:cy2-4*u},{x:s.x-cw*0.45,y:cy2+2*u},{x:s.x,y:cy2-9*u},
+          {x:s.x+cw*0.45,y:cy2+2*u},{x:s.x+cw,y:cy2-4*u},{x:s.x+cw,y:cy2+8*u}], '#ffd94d');
+    ctx.restore();
+    ctx.fillStyle='#ff6b6b';
+    ctx.beginPath(); ctx.arc(s.x,cy2+3*u,2.6*u,0,Math.PI*2); ctx.fill();
+  } else {
+    drawGemFloat(s.x, ly-12*u);
+  }
+}
+function drawGemFloat(cx,cy){
+  const bob=Math.sin(state.time*2.4)*3;
+  const u=Math.max(0.65,view.scale);
+  poly([{x:cx,y:cy-8*u+bob},{x:cx+6*u,y:cy+bob},{x:cx,y:cy+8*u+bob},{x:cx-6*u,y:cy+bob}], state.level.palette.accent2);
+}
+function drawStartFlag(pos){
+  const s=proj(pos.x,pos.y,pos.z);
+  const u=Math.max(0.65,view.scale);
+  const fx=s.x-20*u, fy=s.y;
+  ctx.strokeStyle='rgba(80,45,30,.8)'; ctx.lineWidth=2.5*u;
+  ctx.beginPath(); ctx.moveTo(fx,fy); ctx.lineTo(fx,fy-30*u); ctx.stroke();
+  const wave=Math.sin(state.time*5)*2*u;
+  poly([{x:fx,y:fy-30*u},{x:fx+15*u,y:fy-26*u+wave},{x:fx,y:fy-21*u}], state.level.palette.accent);
+}
+function drawPrincess(px,py,pz,walking){
+  const s=proj(px,py,pz);
+  const u=Math.max(0.62, view.scale);
+  const t=state.time;
+  ellipse(s.x, s.y+2, 13*u, 5.5*u, 'rgba(40,15,20,.22)');
+  const bobY = walking ? -Math.abs(Math.sin(t*13))*2.5*u : Math.sin(t*2)*1.2*u;
+  const feetY=s.y+bobY, f=state.player.facing;
+  const neckY=feetY-24*u, headY=feetY-31*u;
+  // scarf (behind, trailing opposite facing)
+  const flutter=Math.sin(t*7)*3*u;
+  ctx.strokeStyle='#f4a261'; ctx.lineWidth=4.5*u; ctx.lineCap='round';
+  ctx.beginPath();
+  ctx.moveTo(s.x, neckY+2*u);
+  ctx.quadraticCurveTo(s.x-f*13*u, neckY+1*u+flutter, s.x-f*22*u, neckY+6*u+flutter*1.6);
+  ctx.stroke();
+  // robe
+  ctx.beginPath();
+  ctx.moveTo(s.x-9.5*u, feetY);
+  ctx.quadraticCurveTo(s.x-6*u, feetY-15*u, s.x-4*u, neckY);
+  ctx.lineTo(s.x+4*u, neckY);
+  ctx.quadraticCurveTo(s.x+6*u, feetY-15*u, s.x+9.5*u, feetY);
+  ctx.quadraticCurveTo(s.x, feetY+2.5*u, s.x-9.5*u, feetY);
+  ctx.closePath(); ctx.fillStyle='#c7503f'; ctx.fill();
+  // shaded side
+  ctx.beginPath();
+  ctx.moveTo(s.x, feetY+1*u); ctx.lineTo(s.x, neckY); ctx.lineTo(s.x+4*u, neckY);
+  ctx.quadraticCurveTo(s.x+6*u, feetY-15*u, s.x+9.5*u, feetY);
+  ctx.quadraticCurveTo(s.x+4*u, feetY+2*u, s.x, feetY+1*u);
+  ctx.closePath(); ctx.fillStyle='#a83d30'; ctx.fill();
+  // sash
+  ctx.strokeStyle='#ffd166'; ctx.lineWidth=2.5*u;
+  ctx.beginPath(); ctx.moveTo(s.x-4.5*u, feetY-13*u); ctx.lineTo(s.x+4.5*u, feetY-13*u); ctx.stroke();
+  // head + hair bun
+  ctx.fillStyle='#f2c19b';
+  ctx.beginPath(); ctx.arc(s.x, headY, 6.2*u, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#3b2a26';
+  ctx.beginPath(); ctx.arc(s.x-f*1.5*u, headY-2.5*u, 5.6*u, Math.PI*0.95, Math.PI*2.05); ctx.fill();
+  ctx.beginPath(); ctx.arc(s.x-f*5*u, headY-6*u, 3*u, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle='#e63946';
+  ctx.beginPath(); ctx.arc(s.x-f*5*u, headY-6*u, 1.4*u, 0, Math.PI*2); ctx.fill();
+  // eye
+  ctx.fillStyle='#33231f';
+  ctx.beginPath(); ctx.arc(s.x+f*3*u, headY+0.5*u, 1*u, 0, Math.PI*2); ctx.fill();
+}
+function drawTotem(tx,ty,tz){
+  const u=Math.max(0.62, view.scale);
+  const s=proj(tx,ty,tz);
+  ellipse(s.x, s.y+2, 10*u, 4.5*u, 'rgba(40,15,20,.2)');
+  const hop = state.totem.moving ? Math.abs(Math.sin(state.time*11))*3*u : 0;
+  const y0=s.y-hop;
+  // two stacked blocks (screen-space iso-ish)
+  const block=(cy,w,h,c1,c2)=>{ poly([{x:s.x,y:cy-h/2},{x:s.x+w/2,y:cy},{x:s.x,y:cy+h/2},{x:s.x-w/2,y:cy}],c1);
+    poly([{x:s.x-w/2,y:cy},{x:s.x,y:cy+h/2},{x:s.x+w/2,y:cy},{x:s.x+w/2,y:cy+h*0.55},{x:s.x,y:cy+h*1.05},{x:s.x-w/2,y:cy+h*0.55}],c2); };
+  block(y0-14*u, 17*u, 15*u, '#cbb9a3', '#a98f74');
+  block(y0-26*u, 13*u, 12*u, '#dccbb2', '#b89e7f');
+  ctx.fillStyle='#7a4a2b';
+  ctx.beginPath(); ctx.arc(s.x+3*u, y0-27*u, 1.7*u, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle='#7a4a2b'; ctx.lineWidth=1.6*u;
+  ctx.beginPath(); ctx.moveTo(s.x, y0-32*u); ctx.lineTo(s.x, y0-38*u); ctx.stroke();
+  ctx.fillStyle='#e63946';
+  ctx.beginPath(); ctx.arc(s.x, y0-39*u, 2*u, 0, Math.PI*2); ctx.fill();
+}
+
+/* ---------------- interactive overlays ---------------- */
+function drawBadge(sx, sy, label, prominent){
+  const pal=state.level.palette;
+  const r = (prominent?19:16) * Math.max(0.75, view.scale);
+  ctx.save();
+  ctx.shadowColor='rgba(30,10,20,.35)'; ctx.shadowBlur=8; ctx.shadowOffsetY=3;
+  ctx.fillStyle = pal.accent;
+  ctx.beginPath(); ctx.arc(sx,sy,r,0,Math.PI*2); ctx.fill();
+  ctx.shadowBlur=0; ctx.shadowOffsetY=0;
+  ctx.strokeStyle='rgba(255,255,255,.9)'; ctx.lineWidth=2.5; ctx.stroke();
+  ctx.fillStyle='#fff'; ctx.font='700 '+Math.round(r*0.95)+'px Quicksand';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(label, sx, sy+1);
+  ctx.restore();
+}
+function drawInteractives(){
+  const pal=state.level.palette;
+  const now = performance.now();
+  const pulsing = now < state.pulseUntil;
+  const pulse = pulsing ? (0.65+0.35*Math.sin(now*0.008)) : 0.45;
+  for (const inter of state.interactives){
+    if (inter.type==='slider'){
+      const first = inter.nodes[0];
+      const base = nodePos(first, {inter, value:0});
+      const end  = nodePos(first, {inter, value:1});
+      const cur  = nodePos(first);
+      const sb=proj(base.x,base.y,base.z-0.55), se=proj(end.x,end.y,end.z-0.55);
+      const sc=proj(cur.x,cur.y,cur.z);
+      // track
+      ctx.save(); ctx.setLineDash([3,6]);
+      ctx.beginPath(); ctx.moveTo(sb.x,sb.y); ctx.lineTo(se.x,se.y);
+      ctx.strokeStyle=pal.accent; ctx.globalAlpha=0.75*pulse+0.15; ctx.lineWidth=3; ctx.stroke(); ctx.restore();
+      [sb,se].forEach(p=>{ ctx.beginPath(); ctx.arc(p.x,p.y,3.5,0,Math.PI*2); ctx.fillStyle=pal.accent; ctx.fill(); });
+      // direction arrows midway
+      const mx=(sb.x+se.x)/2, my=(sb.y+se.y)/2;
+      const ang=Math.atan2(se.y-sb.y, se.x-sb.x);
+      ctx.save(); ctx.translate(mx,my); ctx.rotate(ang);
+      ctx.fillStyle=pal.accent; ctx.globalAlpha=0.85;
+      ctx.beginPath(); ctx.moveTo(7,0); ctx.lineTo(-4,-5); ctx.lineTo(-4,5); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      // handle ring + badge
+      ringOnPlatform(cur, 34*Math.max(0.65,view.scale), pal.accent, 0.35+0.45*pulse, 2.5);
+      const bob=Math.sin(state.time*2.4)*3;
+      const badgeY = sc.y - 76*Math.max(0.65,view.scale) + bob;
+      ctx.strokeStyle='rgba(255,255,255,.65)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(sc.x, sc.y-14); ctx.lineTo(sc.x, badgeY+14); ctx.stroke();
+      const label = inter.axis.z!==0 && inter.axis.x===0 && inter.axis.y===0 ? '↕' : '↔';
+      drawBadge(sc.x, badgeY, label, pulsing || (state.drag&&state.drag.inter===inter));
+      inter._badge = {x:sc.x, y:badgeY};
+      inter._handleScreen = sc;
+    } else if (inter.type==='rotate'){
+      const c = inter.center;
+      const pivId = Object.keys(state.byId).find(id=>{ const n=state.byId[id]; return Math.abs(n.x-c.x)<0.01 && Math.abs(n.y-c.y)<0.01; });
+      const pivPos = pivId ? nodePos(pivId) : {x:c.x,y:c.y,z:0};
+      const sp = proj(pivPos.x, pivPos.y, pivPos.z);
+      // dashed ring in world space around the pivot
+      ctx.save();
+      ctx.beginPath();
+      for (let i=0;i<=40;i++){
+        const a=i/40*Math.PI*2;
+        const p=proj(c.x+Math.cos(a)*0.88, c.y+Math.sin(a)*0.88, pivPos.z+0.06);
+        i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);
+      }
+      ctx.strokeStyle=pal.accent; ctx.globalAlpha=0.35+0.5*pulse; ctx.lineWidth=3;
+      ctx.setLineDash([7,6]); ctx.lineDashOffset = -state.time*18;
+      ctx.stroke(); ctx.restore();
+      // arrowheads on ring
+      [0.7, 0.7+Math.PI].forEach(a=>{
+        const p=proj(c.x+Math.cos(a)*0.88, c.y+Math.sin(a)*0.88, pivPos.z+0.06);
+        const p2=proj(c.x+Math.cos(a+0.18)*0.88, c.y+Math.sin(a+0.18)*0.88, pivPos.z+0.06);
+        const ang=Math.atan2(p2.y-p.y,p2.x-p.x);
+        ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(ang); ctx.globalAlpha=0.8;
+        ctx.fillStyle=pal.accent; ctx.beginPath(); ctx.moveTo(6,0); ctx.lineTo(-4,-4.5); ctx.lineTo(-4,4.5); ctx.closePath(); ctx.fill(); ctx.restore();
+      });
+      const bob=Math.sin(state.time*2.4)*3;
+      const badgeY = sp.y - 78*Math.max(0.65,view.scale) + bob;
+      ctx.strokeStyle='rgba(255,255,255,.65)'; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(sp.x, sp.y-14); ctx.lineTo(sp.x, badgeY+14); ctx.stroke();
+      drawBadge(sp.x, badgeY, '⟳', pulsing || (state.drag&&state.drag.inter===inter));
+      inter._badge = {x:sp.x, y:badgeY};
+      inter._pivotScreen = sp;
+      const armId = inter.nodes[0];
+      inter._handleScreen = proj(nodePos(armId).x, nodePos(armId).y, nodePos(armId).z);
+    }
+  }
+}
+
+/* ---------------- main draw ---------------- */
+function draw(){
+  if (!state.level) return;
+  const pal = state.level.palette;
+  const t = state.time;
+  // sky
+  const sky = ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,pal.skyTop); sky.addColorStop(1,pal.skyBot);
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+  // sun / moon
+  const sx=W*0.79, sy=H*0.20, sr=Math.min(W,H)*0.055+14;
+  const glow=ctx.createRadialGradient(sx,sy,sr*0.3,sx,sy,sr*3.4);
+  glow.addColorStop(0,'rgba(255,244,200,.55)'); glow.addColorStop(1,'rgba(255,244,200,0)');
+  ctx.fillStyle=glow; ctx.beginPath(); ctx.arc(sx,sy,sr*3.4,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=pal.sunCore; ctx.beginPath(); ctx.arc(sx,sy,sr,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=pal.sun; ctx.globalAlpha=0.4;
+  ctx.beginPath(); ctx.arc(sx,sy,sr*0.72,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
+  // mountains
+  drawRidge(mountFar, pal.mFar);
+  drawRidge(mountNear, pal.mNear);
+  // clouds
+  ctx.fillStyle='rgba(255,255,255,.34)';
+  for (const c of clouds){
+    const cx=((c.x + t*c.v)%1.25-0.12)*W, cy=c.y*H, s=c.s*26;
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,s*1.5,s*0.5,0,0,Math.PI*2);
+    ctx.ellipse(cx+s*0.7,cy+s*0.12,s*1.1,s*0.42,0,0,Math.PI*2);
+    ctx.ellipse(cx-s*0.8,cy+s*0.14,s,s*0.38,0,0,Math.PI*2);
+    ctx.fill();
+  }
+  // birds
+  ctx.strokeStyle='rgba(50,30,40,.55)'; ctx.lineWidth=1.8; ctx.lineCap='round';
+  for (const b of birds){
+    const bx=((b.x + t*b.v)%1.3-0.15)*W, by=b.y*H + Math.sin(t*0.9+b.ph)*8;
+    const flap=Math.sin(t*7+b.ph)*4;
+    ctx.beginPath();
+    ctx.moveTo(bx-8,by+flap); ctx.quadraticCurveTo(bx-3,by-2,bx,by);
+    ctx.quadraticCurveTo(bx+3,by-2,bx+8,by+flap);
+    ctx.stroke();
+  }
+  // ground shadow far below
+  const avg = state.level.nodes.reduce((acc,n)=>({x:acc.x+n.x/state.level.nodes.length, y:acc.y+n.y/state.level.nodes.length}),{x:0,y:0});
+  const gs = proj(avg.x, avg.y, -4.4);
+  ellipse(gs.x, gs.y, 300*view.scale, 74*view.scale, 'rgba(45,20,35,.13)');
+
+  // reachable set (for rings)
+  const pNode = state.walk ? state.walk.toId : state.player.nodeId;
+  const reach = state.completed ? new Set() : reachableFrom(pNode);
+
+  // ---- build sortable drawables ----
+  const items = [];
+  for (const e of state.level.edges){
+    const a=nodePos(e[0]), b=nodePos(e[1]);
+    items.push({ depth:(a.x+a.y+b.x+b.y)/2, fn:()=>drawEdge(e[0],e[1],edgeActive(e[0],e[1])) });
+  }
+  for (const d of state.level.deco){
+    items.push({ depth:d.x+d.y, fn:()=>{
+      const dp = Object.assign({}, pal, { nodeTop: shade(pal.pillarFront,26) });
+      drawCuboid(d.x, d.y, -4.5, d.top, d.w, dp, d.roof);
+      if (d.roof){
+        const s=proj(d.x,d.y,d.top + d.w*1.9);
+        ctx.fillStyle=pal.accent;
+        ctx.beginPath(); ctx.moveTo(s.x,s.y-8*view.scale); ctx.lineTo(s.x+9*view.scale,s.y-5*view.scale); ctx.lineTo(s.x,s.y-1*view.scale); ctx.closePath(); ctx.fill();
+      }
+    }});
+  }
+  for (const n of state.level.nodes){
+    const pos = nodePos(n.id);
+    items.push({ depth:pos.x+pos.y, fn:()=>{
+      const drop = 4.5;
+      // pillar
+      drawCuboid(pos.x, pos.y, pos.z-drop, pos.z-0.16, 0.34, pal, false);
+      // platform slab
+      const slab = Object.assign({}, pal);
+      drawCuboid(pos.x, pos.y, pos.z-0.22, pos.z, 0.48, slab, false);
+      // rings
+      if (n.id===state.player.nodeId && !state.walk) ringOnPlatform(pos, 30*Math.max(.65,view.scale), '#ffffff', .8, 2.5);
+      else if (reach.has(n.id) && state.started){
+        const a = 0.35+0.30*Math.sin(t*3.5 + (pos.x+pos.y));
+        ringOnPlatform(pos, 30*Math.max(.65,view.scale), n.goal? pal.accent2 : pal.accent, a, 3);
+      }
+      if (n.start) drawStartFlag(pos);
+      if (n.goal) drawGoalArch(pos, state.levelIndex===LEVELS.length-1);
+      if (n.gem && !state.gemsCollected.has(n.id))
+        drawGem(pos, (pos.x*3+pos.y*7), false);
+    }});
+  }
+  items.sort((a,b)=>a.depth-b.depth);
+  for (const it of items) it.fn();
+
+  drawInteractives();
+
+  // Princess & totem are drawn LAST, on top of floors/edges/badges.
+  // Depth-sorting her with the tiles made front-row slabs paint over her
+  // robe on back-row tiles and handle badges swallow her head on the
+  // bridge/lift/arm tiles — she must always read clearly on top of the floor.
+  if (state.levelIndex>=2 && !state.completed){
+    const tp=state.totem;
+    drawTotem(tp.x,tp.y,tp.z);
+  }
+  const pp = state.player;
+  drawPrincess(pp.x,pp.y,pp.z, !!state.walk);
+
+  // dust motes
+  ctx.fillStyle='rgba(255,255,255,.5)';
+  for (const d of dust){
+    const dx=(d.x + Math.sin(t*0.3+d.ph)*0.012)*W;
+    const dy=((d.y - (t*0.008+d.ph*0.01)%1)+1)%1*H;
+    ctx.globalAlpha=0.18+0.2*Math.abs(Math.sin(t+d.ph));
+    ctx.beginPath(); ctx.arc(dx,dy,d.s,0,Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // burst particles
+  for (const p of particles){
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot);
+    ctx.globalAlpha = Math.max(0, 1-p.life/p.ttl);
+    ctx.fillStyle=p.color;
+    ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size*0.6);
+    ctx.restore();
+  }
+  ctx.globalAlpha=1;
+  // floating texts
+  ctx.font = '700 17px Quicksand'; ctx.textAlign='center';
+  for (const ft of floatTexts){
+    ctx.globalAlpha = Math.max(0,1-ft.t/1.2);
+    ctx.fillStyle=ft.color;
+    ctx.shadowColor='rgba(60,20,10,.5)'; ctx.shadowBlur=6;
+    ctx.fillText(ft.text, ft.x, ft.y - ft.t*34);
+    ctx.shadowBlur=0;
+  }
+  ctx.globalAlpha=1;
+  // vignette
+  const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*0.42,W/2,H/2,Math.max(W,H)*0.78);
+  vg.addColorStop(0,'rgba(20,8,20,0)'); vg.addColorStop(1,'rgba(20,8,20,.20)');
+  ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+}
+
+/* ---------------- update ---------------- */
+function update(dt){
+  state.time += dt;
+  // walking
+  if (state.walk){
+    const w = state.walk;
+    w.t += dt / w.dur;
+    if (w.t >= 1){
+      state.player.nodeId = w.toId;
+      const tp = nodePos(w.toId);
+      state.player.x=tp.x; state.player.y=tp.y; state.player.z=tp.z;
+      state.trail.push(w.toId);
+      state.stepNote++;
+      pluckStep();
+      collectAt(w.toId);
+      const nextIdx = w.idx+1;
+      if (!w.cancelAfterStep && nextIdx < w.path.length-1){
+        beginSegment(w, nextIdx);
+      } else {
+        state.walk = null;
+        if (state.player.nodeId===state.goalId && !state.completed) completeLevel();
+      }
+    } else {
+      const e = w.t*w.t*(3-2*w.t); // smoothstep
+      state.player.x = w.from.x + (w.to.x-w.from.x)*e;
+      state.player.y = w.from.y + (w.to.y-w.from.y)*e;
+      state.player.z = w.from.z + (w.to.z-w.from.z)*e + Math.sin(w.t*Math.PI)*0.14;
+      const scr = proj(state.player.x,state.player.y,state.player.z);
+      if (Math.abs(scr.x - (w._lastScrX||scr.x)) > 0.4)
+        state.player.facing = scr.x >= (w._lastScrX||scr.x) ? 1 : -1;
+      w._lastScrX = scr.x;
+    }
+  } else if (!state.completed) {
+    // standing on a tile: ride it if the world moves underfoot
+    const p = nodePos(state.player.nodeId);
+    state.player.x=p.x; state.player.y=p.y; state.player.z=p.z;
+  }
+  // totem follows the previous tile
+  if (state.levelIndex>=2){
+    const targetId = state.trail.length>1 ? state.trail[state.trail.length-2] : state.trail[0];
+    const tp = nodePos(targetId);
+    const k = 1 - Math.exp(-dt*2.6);
+    const before = {x:state.totem.x, y:state.totem.y};
+    state.totem.x += (tp.x-state.totem.x)*k;
+    state.totem.y += (tp.y-state.totem.y)*k;
+    state.totem.z += (tp.z-state.totem.z)*k;
+    state.totem.moving = Math.hypot(state.totem.x-before.x, state.totem.y-before.y) > 0.002;
+  }
+  // particles & texts
+  for (let i=particles.length-1;i>=0;i--){
+    const p=particles[i]; p.life+=dt;
+    if (p.life>=p.ttl){ particles.splice(i,1); continue; }
+    p.vy += 130*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt;
+  }
+  for (let i=floatTexts.length-1;i>=0;i--){
+    floatTexts[i].t+=dt;
+    if (floatTexts[i].t>1.2) floatTexts.splice(i,1);
+  }
+  // ambient pad
+  if (AC && state.soundOn && state.started && performance.now()-state.lastPad>9000){
+    state.lastPad = performance.now(); ambientPad();
+  }
+}
+function beginSegment(w, idx){
+  w.idx = idx;
+  w.fromId = w.path[idx]; w.toId = w.path[idx+1];
+  w.from = nodePos(w.fromId); w.to = nodePos(w.toId);
+  const dist = Math.sqrt((w.to.x-w.from.x)**2 + (w.to.y-w.from.y)**2 + (w.to.z-w.from.z)**2);
+  w.dur = Math.max(0.22, dist*0.38);
+  w.t = 0; w._lastScrX = undefined;
+}
+function startWalk(path){
+  if (!path || path.length<2) return;
+  const w = { path, idx:0, t:0, dur:0.3, from:null, to:null, fromId:path[0], toId:path[1], cancelAfterStep:false };
+  beginSegment(w, 0);
+  state.walk = w;
+}
+function collectAt(nodeId){
+  const n = state.byId[nodeId];
+  if (n && n.gem && !state.gemsCollected.has(nodeId)){
+    state.gemsCollected.add(nodeId);
+    const p = nodePos(nodeId); const s = proj(p.x,p.y,p.z);
+    burst(s.x, s.y-24, [state.level.palette.gem,'#ffffff',state.level.palette.accent2], 18, 1);
+    floatText(s.x, s.y-40, '◆ +1', '#ffd94d');
+    chimeGem();
+    updateGemHUD();
+    const best = Math.max(save.bestGems[state.levelIndex]||0, state.gemsCollected.size);
+    save.bestGems[state.levelIndex]=best; persist();
+    if (state.gemsCollected.size===state.gemsTotal && state.gemsTotal>0)
+      setTimeout(()=>toast('Every gem in this chapter found. Beautifully thorough.'), 700);
+  }
+}
+function completeLevel(){
+  state.completed = true;
+  const idx = state.levelIndex;
+  save.completed[idx] = true;
+  save.unlocked = Math.max(save.unlocked, Math.min(LEVELS.length-1, idx+1));
+  save.bestGems[idx] = Math.max(save.bestGems[idx]||0, state.gemsCollected.size);
+  persist();
+  fanfare();
+  const gp = nodePos(state.goalId); const gs = proj(gp.x,gp.y,gp.z);
+  burst(gs.x, gs.y-30, [state.level.palette.accent2,'#ffffff',state.level.palette.accent,state.level.palette.gem], 70, 1.9);
+  floatText(gs.x, gs.y-86, '✦ ✦ ✦', '#ffffff');
+  const isLast = idx===LEVELS.length-1;
+  setTimeout(()=>{
+    if (!state.completed || state.levelIndex!==idx) return;
+    $('completeTitle').textContent = state.level.name;
+    const gems = state.gemsCollected.size;
+    let g=''; for(let i=0;i<state.gemsTotal;i++) g += '<span class="'+(i<gems?'on':'')+'">◆</span>';
+    $('completeGems').innerHTML = g;
+    $('completeText').textContent = state.level.outro;
+    $('completeQuote').textContent = state.level.quote;
+    $('nextBtn').textContent = isLast ? '↺ Play Again' : 'Next Chapter →';
+    $('completeModal').classList.remove('hidden');
+  }, 950);
+  toast('The gate opens…', 2200);
+}
+
+/* ---------------- pointer interaction ---------------- */
+function pointerPos(e){
+  const r = canvas.getBoundingClientRect();
+  return { x:e.clientX-r.left, y:e.clientY-r.top };
+}
+function dist(a,b){ return Math.hypot(a.x-b.x, a.y-b.y); }
+function findInteractiveHit(pt){
+  let best=null, bestD=1e9;
+  for (const inter of state.interactives){
+    let d=1e9;
+    if (inter.type==='slider' && inter._handleScreen){
+      const hs=inter._handleScreen;
+      d = Math.min(dist(pt,hs), inter._badge?dist(pt,inter._badge):1e9);
+      if (d < 66*Math.max(0.7,view.scale) && d<bestD){ bestD=d; best=inter; }
+      // also generous: grabbing the pillar body below the tile
+      const below={x:hs.x, y:hs.y+44*Math.max(0.65,view.scale)};
+      if (dist(pt,below) < 52 && dist(pt,below)<bestD){ bestD=dist(pt,below); best=inter; }
+    } else if (inter.type==='rotate' && inter._pivotScreen){
+      const ps=inter._pivotScreen;
+      let dd = dist(pt,ps);
+      if (inter._badge) dd=Math.min(dd, dist(pt,inter._badge));
+      if (inter._handleScreen) dd=Math.min(dd, dist(pt,inter._handleScreen));
+      if (dd < 92*Math.max(0.7,view.scale) && dd<bestD){ bestD=dd; best=inter; }
+    }
+  }
+  return best;
+}
+function findNodeHit(pt){
+  let best=null, bestD=1e9;
+  for (const id of Object.keys(state.byId)){
+    const p=nodePos(id); const s=proj(p.x,p.y,p.z);
+    const d=dist(pt,s);
+    if (d<bestD){ bestD=d; best=id; }
+  }
+  const thresh = 50*Math.max(0.7, view.scale);
+  return bestD<=thresh ? best : null;
+}
+function tryWalkTo(nodeId){
+  if (!nodeId) return;
+  if (state.walk){ toast('One step at a time — she is already walking.'); return; }
+  if (nodeId===state.player.nodeId){ toast('You are already here.'); return; }
+  const path = findPath(state.player.nodeId, nodeId);
+  if (path){
+    startWalk(path);
+  } else {
+    dullThud();
+    pulseHandles(3200);
+    toast('No path there — the world is broken. Drag the pillars and rings until it clicks back together.', 3600);
+  }
+}
+function normalizeAngle(a){
+  while (a>Math.PI) a-=Math.PI*2;
+  while (a<-Math.PI) a+=Math.PI*2;
+  return a;
+}
+canvas.addEventListener('pointerdown', e=>{
+  if (!state.started) return;
+  initAudio();
+  const pt = pointerPos(e);
+  canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+  const inter = findInteractiveHit(pt);
+  if (inter){
+    if (state.walk) state.walk.cancelAfterStep = true;
+    const drag = { inter, startPt:pt, moved:0, startValue:inter.value, startAngle:inter.angle, lastAng:0 };
+    if (inter.type==='rotate' && inter._pivotScreen){
+      drag.lastAng = Math.atan2(pt.y-inter._pivotScreen.y, pt.x-inter._pivotScreen.x);
+    }
+    state.drag = drag;
+    canvas.style.cursor='grabbing';
+    return;
+  }
+  const nodeId = findNodeHit(pt);
+  if (nodeId) tryWalkTo(nodeId);
+});
+canvas.addEventListener('pointermove', e=>{
+  const pt = pointerPos(e);
+  if (state.drag){
+    const drag = state.drag, inter = drag.inter;
+    drag.moved = Math.max(drag.moved, Math.hypot(pt.x-drag.startPt.x, pt.y-drag.startPt.y));
+    if (inter.type==='slider'){
+      const base=nodePos(inter.nodes[0], {inter, value:0});
+      const end =nodePos(inter.nodes[0], {inter, value:1});
+      const sb=proj(base.x,base.y,base.z), se=proj(end.x,end.y,end.z);
+      const vx=se.x-sb.x, vy=se.y-sb.y;
+      const denom = vx*vx+vy*vy || 1;
+      let v = drag.startValue + ((pt.x-drag.startPt.x)*vx + (pt.y-drag.startPt.y)*vy)/denom;
+      v = Math.max(0, Math.min(1, v));
+      for (const s of inter.snaps) if (Math.abs(v-s)<0.09) v=s;
+      inter.value = v;
+    } else if (inter.type==='rotate' && inter._pivotScreen){
+      const ang = Math.atan2(pt.y-inter._pivotScreen.y, pt.x-inter._pivotScreen.x);
+      const d = normalizeAngle(ang - drag.lastAng);
+      inter.angle += d;
+      drag.lastAng = ang;
+    }
+    return;
+  }
+  if (!state.started) return;
+  // hover affordances
+  const inter = findInteractiveHit(pt);
+  state.hoverInter = inter;
+  state.hoverNode = inter ? null : findNodeHit(pt);
+  canvas.style.cursor = inter ? 'grab' : (state.hoverNode ? 'pointer' : 'default');
+});
+function endDrag(e){
+  if (!state.drag) return;
+  const drag=state.drag, inter=drag.inter;
+  state.drag=null;
+  canvas.style.cursor='default';
+  if (inter.type==='slider'){
+    let best=inter.snaps[0], bd=1e9;
+    for (const s of inter.snaps){ const d=Math.abs(inter.value-s); if(d<bd){bd=d;best=s;} }
+    const changed = Math.abs(best-inter.value)>0.001 || drag.moved>6;
+    inter.value=best;
+    snapClick();
+  } else if (inter.type==='rotate'){
+    const step=Math.PI/2;
+    inter.angle = Math.round(inter.angle/step)*step;
+    inter.angle = ((inter.angle%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+    snapClick();
+  }
+  if (drag.moved < 7){
+    // it was a tap, not a drag: walk to the tile actually tapped
+    // (handles have generous hit areas that overlap neighbouring tiles)
+    let target = null;
+    if (e && e.clientX!==undefined){
+      const pt = pointerPos(e);
+      target = findNodeHit(pt);
+      if (!target && inter._handleScreen && dist(pt, inter._handleScreen) < 60) target = inter.nodes[0];
+    }
+    if (!target) target = inter.nodes[0];
+    tryWalkTo(target);
+  } else {
+    // if she is standing on the moving piece, she rides it (handled in update);
+    // otherwise celebrate a fresh connection briefly
+    const reach = reachableFrom(state.player.nodeId);
+    if (reach.has(state.goalId)) toast('A path to the gate! When you are ready — tap the glowing tile.', 2800);
+  }
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+canvas.addEventListener('contextmenu', e=>e.preventDefault());
+
+/* ---------------- UI wiring ---------------- */
+$('playBtn').addEventListener('click', ()=>{
+  initAudio();
+  state.started = true;
+  $('startScreen').classList.add('hidden');
+  const idx = continueIndex();
+  if (idx!==state.levelIndex) loadLevel(idx, true);
+  else showChapterIntro();
+  refreshPlayButton();
+  toast(LEVELS[state.levelIndex].hint, 4200);
+});
+function refreshPlayButton(){
+  const idx = continueIndex();
+  const allDone = Object.keys(save.completed).length>=LEVELS.length;
+  $('playBtn').innerHTML = allDone ? '▶&ensp;Play Again' : (idx===0 ? '▶&ensp;Begin' : '▶&ensp;Continue — Chapter '+ROMAN[idx]);
+}
+function buildLevelGrid(){
+  const grid=$('levelGrid'); grid.innerHTML='';
+  LEVELS.forEach((lvl,i)=>{
+    const locked = i>save.unlocked;
+    const done = !!save.completed[i];
+    const card=document.createElement('button');
+    card.className='level-card'+(i===state.levelIndex?' current':'');
+    card.disabled=locked;
+    let gems=''; const best=save.bestGems[i]||0;
+    for(let g=0;g<totalGems(i);g++) gems += '<span class="'+(g<best?'on':'')+'">◆</span>';
+    card.innerHTML =
+      '<div class="roman">CHAPTER '+ROMAN[i]+'</div>' +
+      (locked?'<div class="lock">LOCKED</div>':'') +
+      '<div class="lname">'+lvl.name+'</div>' +
+      '<div class="lsub">'+lvl.objective+'</div>' +
+      '<div class="lgems">'+gems+(done?' &nbsp;·&nbsp; <span style="color:#2a9d8f;font-weight:700">Solved</span>':'')+'</div>';
+    card.addEventListener('click', ()=>{
+      initAudio();
+      state.started=true;
+      $('startScreen').classList.add('hidden');
+      $('levelsModal').classList.add('hidden');
+      $('completeModal').classList.add('hidden');
+      loadLevel(i,true);
+      toast(lvl.hint, 3800);
+    });
+    grid.appendChild(card);
+  });
+}
+function openLevels(){ buildLevelGrid(); $('levelsModal').classList.remove('hidden'); }
+$('chaptersBtnStart').addEventListener('click', openLevels);
+$('chaptersBtnDone').addEventListener('click', openLevels);
+$('menuBtn').addEventListener('click', ()=>{ initAudio(); openLevels(); });
+$('closeLevelsBtn').addEventListener('click', ()=>$('levelsModal').classList.add('hidden'));
+$('restartBtn').addEventListener('click', ()=>{ initAudio(); if(!state.started) return; loadLevel(state.levelIndex,false); toast('The chapter resets. The architecture forgives you.',2400); });
+$('replayBtn').addEventListener('click', ()=>{ $('completeModal').classList.add('hidden'); loadLevel(state.levelIndex,true); });
+$('nextBtn').addEventListener('click', ()=>{
+  $('completeModal').classList.add('hidden');
+  const next = state.levelIndex>=LEVELS.length-1 ? 0 : state.levelIndex+1;
+  loadLevel(next,true);
+  toast(LEVELS[next].hint, 3800);
+});
+$('hintBtn').addEventListener('click', ()=>{ initAudio(); pulseHandles(4200); toast(state.level.hint, 5200); });
+$('soundBtn').addEventListener('click', ()=>{
+  initAudio();
+  state.soundOn=!state.soundOn;
+  $('soundBtn').classList.toggle('muted', !state.soundOn);
+  if (masterGain) masterGain.gain.value = state.soundOn?0.55:0;
+  if (state.soundOn){ state.lastPad=0; }
+});
+window.addEventListener('keydown', e=>{
+  if (e.key==='r'||e.key==='R') $('restartBtn').click();
+  else if (e.key==='h'||e.key==='H') $('hintBtn').click();
+  else if (e.key==='m'||e.key==='M') $('soundBtn').click();
+  else if (e.key==='Escape'){ $('levelsModal').classList.add('hidden'); $('completeModal').classList.add('hidden'); }
+  else if (['1','2','3','4','5'].includes(e.key)){
+    const i=parseInt(e.key,10)-1;
+    if (i<=save.unlocked && state.started){ loadLevel(i,true); }
+  }
+});
+
+/* ---------------- boot & main loop ---------------- */
+loadLevel(continueIndex(), false);
+refreshPlayButton();
+resize();
+let lastNow = performance.now();
+function loop(now){
+  const dt = Math.min(0.05, (now-lastNow)/1000 || 0);
+  lastNow = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

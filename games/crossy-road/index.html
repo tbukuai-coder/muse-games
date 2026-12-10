@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Crossy Road — Endless Hopper</title>
+<meta name="description" content="A crossy-road style endless hopper: dodge traffic, ride logs, duck trains and don't stop — the eagle is watching.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.min.js" } }
+</script>
+<style>
+  :root{
+    --green:#58b12c; --green-d:#3d8a1a; --orange:#ff9f1a; --orange-d:#e07b00;
+    --ink:#22330f; --panel:rgba(255,255,255,.94);
+    --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#8fd7f7}
+  body{font-family:'Fredoka',system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+  #game-container{position:fixed;inset:0;touch-action:none;background:linear-gradient(180deg,#6ec6f5 0%,#9adcf7 42%,#bfeafd 62%,#a5e3c8 100%)}
+  #game-container canvas{display:block;touch-action:none}
+  .hidden{display:none !important}
+
+  /* ---------- HUD ---------- */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:20;padding-top:var(--safe-t);transition:opacity .3s,visibility .3s}
+  #hud.hud-hidden{opacity:0;visibility:hidden}
+  .pill{display:inline-flex;align-items:center;gap:.45rem;background:rgba(20,35,10,.42);color:#fff;
+    border-radius:999px;padding:.34rem .85rem;font-weight:600;font-size:1rem;backdrop-filter:blur(3px);
+    box-shadow:0 2px 0 rgba(0,0,0,.18) inset, 0 2px 6px rgba(0,0,0,.15)}
+  .coin-icon{width:20px;height:20px;border-radius:50%;flex:none;
+    background:radial-gradient(circle at 35% 32%,#ffe98a,#ffc92e 55%,#e79b00);
+    border:2px solid #b97e00;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35);display:inline-block}
+  #hud-left{position:absolute;top:calc(12px + var(--safe-t));left:14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  #coinPill.pulse{animation:pillPulse .3s ease}
+  @keyframes pillPulse{40%{transform:scale(1.18)}}
+  #hud-right{position:absolute;top:calc(12px + var(--safe-t));right:14px;display:flex;gap:8px;pointer-events:auto}
+  .icon-btn{width:46px;height:46px;border:none;border-radius:50%;cursor:pointer;color:#fff;
+    background:rgba(20,35,10,.42);backdrop-filter:blur(3px);box-shadow:0 2px 6px rgba(0,0,0,.18);
+    display:flex;align-items:center;justify-content:center;transition:transform .08s,background .15s}
+  .icon-btn:hover{background:rgba(20,35,10,.6)}
+  .icon-btn:active{transform:scale(.92)}
+  .icon-btn svg{width:24px;height:24px}
+  .pause-bars{display:flex;gap:4px}
+  .pause-bars i{width:5px;height:18px;border-radius:2px;background:#fff;display:block}
+  #soundBtn .mute-line{display:none}
+  #soundBtn.muted .mute-line{display:block}
+  #soundBtn.muted .sound-wave{display:none}
+
+  #score{position:absolute;top:calc(8px + var(--safe-t));left:50%;transform:translateX(-50%);
+    font-family:'Luckiest Guy',cursive;font-size:clamp(2.6rem,9vw,4.2rem);line-height:1;color:#fff;letter-spacing:.02em;
+    -webkit-text-stroke:2px rgba(45,80,22,.55);
+    text-shadow:0 3px 0 #3d8a1a,0 6px 0 rgba(30,60,10,.45),0 10px 22px rgba(0,0,0,.28)}
+  #score.pop{animation:scorePop .22s ease}
+  @keyframes scorePop{40%{transform:translateX(-50%) scale(1.22)}}
+
+  #trainWarning{position:absolute;top:calc(86px + var(--safe-t));left:50%;transform:translateX(-50%);
+    background:#d7263d;color:#fff;font-weight:700;letter-spacing:.14em;font-size:clamp(.8rem,3.4vw,1.05rem);
+    padding:.45rem 1.2rem;border-radius:999px;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.3);
+    animation:blink .42s steps(2,start) infinite;white-space:nowrap}
+  @keyframes blink{50%{opacity:.25}}
+
+  #hint{position:absolute;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);
+    background:rgba(20,35,10,.42);color:#fff;border-radius:999px;padding:.45rem 1.1rem;font-size:.92rem;font-weight:500;
+    backdrop-filter:blur(3px);white-space:nowrap;pointer-events:none;transition:opacity .6s}
+  #hint b{color:#ffd94d;font-weight:700}
+  @media (max-width:640px){ #hint .kbd-hint{display:none} }
+
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:15;opacity:0;
+    box-shadow:inset 0 0 120px 40px rgba(200,10,10,.55)}
+
+  #toast{position:fixed;left:50%;bottom:calc(74px + var(--safe-b));transform:translate(-50%,16px);z-index:30;
+    background:var(--orange);color:#fff;font-weight:700;font-size:1.15rem;letter-spacing:.03em;
+    padding:.55rem 1.4rem;border-radius:999px;border:3px solid #fff;box-shadow:0 6px 18px rgba(0,0,0,.3);
+    opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- Overlays ---------- */
+  .overlay{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:calc(4vh + var(--safe-t)) 16px calc(4vh + var(--safe-b))}
+  #startScreen{pointer-events:none;background:linear-gradient(180deg,rgba(30,60,20,.18),transparent 35%,transparent 62%,rgba(20,40,15,.28))}
+  .game-title{font-family:'Luckiest Guy',cursive;text-align:center;line-height:.92;pointer-events:none;
+    font-size:clamp(3.2rem,14vw,6.5rem);letter-spacing:.01em}
+  .game-title .w1{color:#7ee24a;text-shadow:0 3px 0 #3d8a1a,0 7px 0 rgba(30,60,10,.5),0 12px 26px rgba(0,0,0,.3)}
+  .game-title .w2{color:#ffb02e;text-shadow:0 3px 0 #c46a00,0 7px 0 rgba(90,45,0,.5),0 12px 26px rgba(0,0,0,.3)}
+  .game-subtitle{margin-top:.6rem;text-align:center;color:#fff;font-weight:600;font-size:clamp(1rem,4vw,1.3rem);
+    text-shadow:0 2px 6px rgba(0,0,0,.35);pointer-events:none}
+
+  .card{pointer-events:auto;background:var(--panel);border-radius:26px;box-shadow:0 14px 40px rgba(0,0,0,.32),inset 0 -5px 0 rgba(0,0,0,.07);
+    padding:1.3rem 1.5rem;width:min(430px,calc(100vw - 32px));text-align:center}
+  .card .best-line{font-weight:700;color:#6aa84f;font-size:1.05rem;margin-bottom:.9rem}
+  .card .best-line span{color:var(--orange-d)}
+  .big-btn{font-family:'Fredoka',sans-serif;font-weight:700;font-size:1.5rem;letter-spacing:.06em;color:#fff;cursor:pointer;
+    border:none;border-radius:18px;padding:.85rem 2.6rem;background:linear-gradient(180deg,#7ed957,#4caf2a);
+    border-bottom:6px solid #2f7d12;box-shadow:0 8px 20px rgba(76,175,42,.45);transition:transform .07s,border-bottom-width .07s}
+  .big-btn:hover{transform:translateY(-2px)}
+  .big-btn:active{transform:translateY(3px);border-bottom-width:2px}
+  .ghost-btn{font-family:'Fredoka',sans-serif;font-weight:600;font-size:1rem;color:#55703d;cursor:pointer;background:#e9f4df;
+    border:none;border-radius:14px;padding:.7rem 1.4rem;border-bottom:4px solid #b9d3a2;transition:transform .07s}
+  .ghost-btn:active{transform:translateY(2px)}
+  .btn-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:.9rem}
+  .howto{margin-top:1.15rem;text-align:left;font-size:.95rem;line-height:1.75;color:#43552e;font-weight:500}
+  .howto .row-item{display:flex;align-items:center;gap:.6rem}
+  kbd{display:inline-block;min-width:1.7rem;text-align:center;background:#fff;border:1px solid #c9d6ae;border-bottom:3px solid #c9d6ae;
+    border-radius:7px;padding:.05rem .4rem;font-family:'Fredoka',sans-serif;font-weight:700;font-size:.85rem;color:#3d5a1e}
+  .howto .warn{color:#c0392b;font-weight:700}
+  #loadError{margin-top:.8rem;color:#c0392b;font-weight:600;font-size:.9rem}
+
+  #gameOverScreen,#pauseScreen{background:rgba(24,38,16,.38);backdrop-filter:blur(2px);justify-content:center;gap:0}
+  #gameOverScreen .card,#pauseScreen .card{animation:cardIn .35s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes cardIn{from{transform:scale(.6) translateY(30px);opacity:0}}
+  .over-title{font-family:'Luckiest Guy',cursive;font-size:clamp(1.9rem,8vw,2.8rem);color:#e8543f;
+    text-shadow:0 2px 0 #a52a18,0 5px 12px rgba(0,0,0,.25);margin-bottom:.4rem}
+  .over-score{font-family:'Luckiest Guy',cursive;font-size:clamp(3rem,14vw,4.6rem);color:var(--ink);line-height:1}
+  .over-label{font-weight:600;color:#7d9161;letter-spacing:.08em;font-size:.85rem;margin-top:.2rem}
+  .over-stats{display:flex;justify-content:center;gap:2.2rem;margin:1rem 0 .4rem;font-weight:600;color:#43552e}
+  .over-stats b{display:block;font-size:1.35rem;color:var(--ink)}
+  #newBestBadge{display:inline-block;background:var(--orange);color:#fff;font-weight:700;border-radius:999px;
+    padding:.25rem 1rem;margin-top:.7rem;transform:rotate(-3deg);box-shadow:0 4px 10px rgba(224,123,0,.5);animation:wiggle .5s ease infinite alternate}
+  @keyframes wiggle{from{transform:rotate(-4deg) scale(1)}to{transform:rotate(2deg) scale(1.07)}}
+  .pause-title{font-family:'Luckiest Guy',cursive;font-size:2.2rem;color:var(--ink);margin-bottom:1.1rem}
+</style>
+</head>
+<body>
+<div id="game-container"></div>
+
+<div id="hud" class="hud-hidden">
+  <div id="hud-left">
+    <div class="pill" id="coinPill"><span class="coin-icon"></span><span id="coinCount">0</span></div>
+    <div class="pill"><span style="opacity:.85">Best&nbsp;<b id="bestCount">0</b></span></div>
+  </div>
+  <div id="score">0</div>
+  <div id="trainWarning" class="hidden">TRAIN INCOMING!</div>
+  <div id="hud-right">
+    <button class="icon-btn" id="soundBtn" aria-label="Toggle sound" title="Sound on/off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none"></path>
+        <path class="sound-wave" d="M15 9.5a3.6 3.6 0 0 1 0 5"></path>
+        <path class="sound-wave" d="M17.5 7a7 7 0 0 1 0 10"></path>
+        <line class="mute-line" x1="4" y1="4" x2="20" y2="20"></line>
+      </svg>
+    </button>
+    <button class="icon-btn" id="pauseBtn" aria-label="Pause" title="Pause (P)">
+      <span class="pause-bars"><i></i><i></i></span>
+    </button>
+  </div>
+  <div id="hint"><span class="kbd-hint"><b>Arrow keys / WASD</b> to hop &nbsp;·&nbsp; </span><b>Swipe / Tap</b> on mobile &nbsp;·&nbsp; keep moving!</div>
+</div>
+
+<div id="vignette"></div>
+<div id="toast"></div>
+
+<div class="overlay" id="startScreen">
+  <div>
+    <div class="game-title"><span class="w1">CROSSY</span><br><span class="w2">ROAD</span></div>
+    <div class="game-subtitle">Why did the chicken cross? To beat your best score!</div>
+  </div>
+  <div class="card">
+    <div class="best-line">Best score <span id="startBest">0</span></div>
+    <button class="big-btn" id="playBtn">PLAY</button>
+    <div class="howto">
+      <div class="row-item"><span><kbd>&#8592;</kbd><kbd>&#8593;</kbd><kbd>&#8595;</kbd><kbd>&#8594;</kbd> / <kbd>WASD</kbd></span> hop around</div>
+      <div class="row-item"><span><kbd>Space</kbd></span> hop forward &nbsp;·&nbsp; swipe or tap on touch</div>
+      <div class="row-item">Dodge cars &amp; trains, ride the logs across rivers.</div>
+      <div class="row-item"><span class="warn">Don't stop for long — the eagle is watching...</span></div>
+    </div>
+    <div id="loadError" class="hidden">Couldn't load the 3D engine — this game needs an internet connection (Three.js CDN). Check your connection and reload.</div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="gameOverScreen">
+  <div class="card">
+    <div class="over-title" id="deathTitle">SPLAT!</div>
+    <div class="over-score" id="finalScore">0</div>
+    <div class="over-label">POINTS</div>
+    <div id="newBestBadge" class="hidden">NEW BEST!</div>
+    <div class="over-stats">
+      <div>Best<b id="finalBest">0</b></div>
+      <div>Coins<b id="finalCoins">0</b></div>
+    </div>
+    <button class="big-btn" id="againBtn">PLAY AGAIN</button>
+    <div class="btn-row"><button class="ghost-btn" id="menuBtnOver">Main Menu</button></div>
+    <div style="margin-top:.8rem;font-size:.88rem;color:#8aa171;font-weight:500">Press <kbd>Space</kbd> or <kbd>R</kbd> to restart</div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="pauseScreen">
+  <div class="card">
+    <div class="pause-title">PAUSED</div>
+    <button class="big-btn" id="resumeBtn">RESUME</button>
+    <div class="btn-row">
+      <button class="ghost-btn" id="restartBtnPause">Restart</button>
+      <button class="ghost-btn" id="menuBtnPause">Main Menu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.addEventListener('load', function(){
+    setTimeout(function(){
+      if(!window.__crossyReady){
+        var e = document.getElementById('loadError');
+        if(e) e.classList.remove('hidden');
+      }
+    }, 4500);
+  });
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ============================================================
+   CROSSY ROAD clone — voxel endless hopper (Three.js)
+   Rows run along -Z (forward). Row index increases forward.
+   ============================================================ */
+
+// ---------- utils ----------
+const rand = (a,b)=>a+Math.random()*(b-a);
+const randInt = (a,b)=>Math.floor(rand(a,b+1));
+const choice = arr=>arr[Math.floor(Math.random()*arr.length)];
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+function lerpAngle(a,b,t){
+  let d=(b-a)%(Math.PI*2);
+  if(d>Math.PI)d-=Math.PI*2; if(d<-Math.PI)d+=Math.PI*2;
+  return a+d*t;
+}
+const damp = (a,b,rate,dt)=>lerp(a,b,1-Math.exp(-rate*dt));
+const $ = id=>document.getElementById(id);
+
+// ---------- persistent stats ----------
+const store = {
+  get(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+};
+let best = store.get('crossyBest',0)|0;
+let totalCoins = store.get('crossyCoins',0)|0;
+let muted = !!store.get('crossyMuted',false);
+
+// ---------- DOM ----------
+const container=$('game-container'), hudEl=$('hud'), scoreEl=$('score'), coinEl=$('coinCount'), bestEl=$('bestCount'),
+  coinPill=$('coinPill'), startScreen=$('startScreen'), gameOverScreen=$('gameOverScreen'), pauseScreen=$('pauseScreen'),
+  finalScore=$('finalScore'), finalBestEl=$('finalBest'), finalCoinsEl=$('finalCoins'), deathTitle=$('deathTitle'),
+  newBestBadge=$('newBestBadge'), trainWarningEl=$('trainWarning'), vignetteEl=$('vignette'), toastEl=$('toast'),
+  hintEl=$('hint'), soundBtn=$('soundBtn'), startBestEl=$('startBest');
+
+let toastTimer=null;
+function toast(msg){
+  toastEl.textContent=msg; toastEl.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove('show'),1900);
+}
+
+// ---------- audio (synthesized, no assets) ----------
+let actx=null, masterGain=null, noiseBuf=null;
+function ensureAudio(){
+  if(actx){ if(actx.state==='suspended') actx.resume(); return; }
+  try{
+    actx = new (window.AudioContext||window.webkitAudioContext)();
+    masterGain = actx.createGain(); masterGain.gain.value = muted?0:0.9;
+    masterGain.connect(actx.destination);
+    noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
+    const d=noiseBuf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  }catch(e){ actx=null; }
+}
+function tone(freq,freqEnd,dur,type='sine',vol=0.14,delay=0){
+  if(!actx||muted) return;
+  const t=actx.currentTime+delay, o=actx.createOscillator(), g=actx.createGain();
+  o.type=type; o.frequency.setValueAtTime(Math.max(20,freq),t);
+  if(freqEnd&&freqEnd!==freq) o.frequency.exponentialRampToValueAtTime(Math.max(20,freqEnd),t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(masterGain); o.start(t); o.stop(t+dur+0.05);
+}
+function playNoise(dur,vol,f0,f1,delay=0,type='lowpass'){
+  if(!actx||muted||!noiseBuf) return;
+  const t=actx.currentTime+delay, src=actx.createBufferSource(); src.buffer=noiseBuf; src.loop=true;
+  const f=actx.createBiquadFilter(); f.type=type;
+  f.frequency.setValueAtTime(f0,t); f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);
+  const g=actx.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(masterGain); src.start(t); src.stop(t+dur+0.05);
+}
+const sfx = {
+  hop(){ tone(440,820,0.09,'square',0.06); tone(950,1250,0.05,'square',0.025,0.03); },
+  land(){ tone(210,150,0.05,'square',0.03); },
+  bonk(){ tone(165,70,0.13,'triangle',0.18); },
+  coin(){ tone(988,988,0.08,'sine',0.12); tone(1319,1319,0.2,'sine',0.12,0.07); },
+  splash(){ playNoise(0.4,0.25,900,180); tone(300,80,0.3,'sine',0.1); },
+  hit(){ playNoise(0.25,0.3,3000,300); tone(320,55,0.35,'sawtooth',0.18); },
+  bell(v=0.06){ tone(1245,1245,0.1,'sine',v); tone(1868,1868,0.07,'sine',v*0.4); },
+  horn(){ tone(392,392,0.32,'sawtooth',0.05); tone(494,494,0.32,'sawtooth',0.05); },
+  screech(){ tone(2100,850,0.5,'sawtooth',0.11); tone(2600,1200,0.35,'square',0.05,0.08); },
+  fanfare(){ [523,659,784,1047].forEach((f,i)=>tone(f,f,0.16,'triangle',0.12,i*0.09)); },
+  milestone(){ tone(784,784,0.1,'triangle',0.12); tone(1047,1047,0.22,'triangle',0.12,0.1); }
+};
+
+// ---------- three.js setup ----------
+let renderer, scene, camera, sun, sunTarget, groundPlane, backdrop;
+let chickenGroup, bodyGroup, headGroup, wingL, wingR, tailGroup;
+let eagleGroup, eagleWingL, eagleWingR, eagleShadow;
+const clock = new THREE.Clock();
+
+const BOX_GEO = new THREE.BoxGeometry(1,1,1);
+const CYL_GEO = new THREE.CylinderGeometry(0.5,0.5,1,14);
+const CONE_GEO = new THREE.ConeGeometry(0.5,1,10);
+const SPHERE_GEO = new THREE.SphereGeometry(0.5,10,8);
+
+const matCache = new Map();
+function lambert(color, emissive=0x000000){
+  const key=color+'_'+emissive;
+  if(!matCache.has(key)) matCache.set(key,new THREE.MeshLambertMaterial({color,emissive}));
+  return matCache.get(key);
+}
+const MAT = {
+  gold: new THREE.MeshLambertMaterial({color:0xffc92e, emissive:0x9a6200}),
+  goldLight: new THREE.MeshLambertMaterial({color:0xffe27a, emissive:0xaa7200}),
+  headlight: new THREE.MeshBasicMaterial({color:0xfff3a6}),
+  taillight: new THREE.MeshBasicMaterial({color:0xff3b30}),
+  signalOn: new THREE.MeshBasicMaterial({color:0xff2418}),
+  signalOff: new THREE.MeshBasicMaterial({color:0x5c130e}),
+  foam: new THREE.MeshBasicMaterial({color:0xffffff, transparent:true, opacity:0.55}),
+  black: new THREE.MeshBasicMaterial({color:0x141414}),
+  eye: new THREE.MeshBasicMaterial({color:0x181818}),
+  glass: new THREE.MeshLambertMaterial({color:0x9fd4e8, emissive:0x2a4a55}),
+  steel: new THREE.MeshLambertMaterial({color:0xd7dde3, emissive:0x555f66}),
+};
+
+function addBox(parent,x,y,z,sx,sy,sz,color,opts={}){
+  const m=new THREE.Mesh(BOX_GEO, opts.material||lambert(color));
+  m.position.set(x,y,z); m.scale.set(sx,sy,sz);
+  if(opts.rx)m.rotation.x=opts.rx; if(opts.ry)m.rotation.y=opts.ry; if(opts.rz)m.rotation.z=opts.rz;
+  m.castShadow=!!opts.cast; m.receiveShadow=opts.receive!==false;
+  parent.add(m); return m;
+}
+function addCyl(parent,x,y,z,d,h,color,opts={}){
+  const m=new THREE.Mesh(CYL_GEO, opts.material||lambert(color));
+  m.position.set(x,y,z); m.scale.set(d,h,d);
+  if(opts.rx)m.rotation.x=opts.rx; if(opts.ry)m.rotation.y=opts.ry; if(opts.rz)m.rotation.z=opts.rz;
+  m.castShadow=!!opts.cast; m.receiveShadow=opts.receive!==false;
+  parent.add(m); return m;
+}
+function addCone(parent,x,y,z,d,h,color,opts={}){
+  const m=new THREE.Mesh(CONE_GEO, opts.material||lambert(color));
+  m.position.set(x,y,z); m.scale.set(d,h,d);
+  if(opts.rx)m.rotation.x=opts.rx; if(opts.ry)m.rotation.y=opts.ry; if(opts.rz)m.rotation.z=opts.rz;
+  m.castShadow=!!opts.cast; m.receiveShadow=opts.receive!==false;
+  parent.add(m); return m;
+}
+function addSphere(parent,x,y,z,d,color,opts={}){
+  const m=new THREE.Mesh(SPHERE_GEO, opts.material||lambert(color));
+  m.position.set(x,y,z); m.scale.set(d,d,d);
+  m.castShadow=!!opts.cast; m.receiveShadow=false;
+  parent.add(m); return m;
+}
+
+// ---------- world / generation state ----------
+const ROWS_AHEAD = 45;
+const rows = new Map();
+let generatedUpTo = -1;
+let gen = null;
+const particles = [];
+const clouds = [];
+
+let gameState = 'menu'; // menu | playing | dying | over | paused
+let elapsed = 0;
+let score = 0, runCoins = 0;
+let prevBestAtRunStart = 0, announcedNewBest = false, lastMilestone = 0;
+let camRow = 0, camX = 0, camHeight = 12.5, camBack = 9.5, camLookAhead = 3.4;
+let lastForwardTime = 0;
+let eagleWarning = false;
+let deathType = null, deathTimer = 0, deathStartPos = new THREE.Vector3(), deathVel = new THREE.Vector3(), deathFlags = {};
+let eagleStartPos = new THREE.Vector3();
+let nextPeck = 2, peckStart = -10;
+let trainWarnVisible = false;
+
+const player = {
+  row:0, gridX:0, carryX:0,
+  renderX:0, renderRow:0, renderY:0,
+  yaw:0, targetYaw:0
+};
+let hop = null, bufferedDir = null, squashT = 0;
+
+const DIRS = {
+  forward:{dx:0,row:1,yaw:0,name:'forward'},
+  back:{dx:0,row:-1,yaw:Math.PI,name:'back'},
+  left:{dx:-1,row:0,yaw:Math.PI/2,name:'left'},
+  right:{dx:1,row:0,yaw:-Math.PI/2,name:'right'}
+};
+const effX = ()=>player.gridX + player.carryX;
+const rowZ = row=>-row;
+
+// ---------- model builders ----------
+function buildTree(parent,x,z,baseY=0){
+  const kind=Math.random();
+  if(kind<0.35){ // round tree
+    addBox(parent,x,baseY+0.45,z,0.24,0.9,0.24,0x7a4a21,{cast:true});
+    const greens=[0x2e8b3a,0x37a047,0x27963a,0x4caf50];
+    const c=choice(greens);
+    addBox(parent,x,baseY+1.2,z,0.98,0.9,0.98,c,{cast:true});
+    addBox(parent,x+0.14,baseY+1.78,z-0.08,0.7,0.62,0.7,c,{cast:true,ry:rand(-0.3,0.3)});
+    addBox(parent,x-0.18,baseY+2.18,z+0.1,0.42,0.4,0.42,c,{cast:true,ry:rand(-0.3,0.3)});
+  } else if(kind<0.8){ // pine
+    addBox(parent,x,baseY+0.3,z,0.22,0.6,0.22,0x6b4020,{cast:true});
+    addBox(parent,x,baseY+0.85,z,1.08,0.52,1.08,0x1e7a34,{cast:true});
+    addBox(parent,x,baseY+1.3,z,0.82,0.5,0.82,0x22853a,{cast:true,ry:0.4});
+    addBox(parent,x,baseY+1.72,z,0.55,0.48,0.55,0x27a043,{cast:true,ry:0.8});
+    addCone(parent,x,baseY+2.15,z,0.5,0.55,0x2e8b3a,{cast:true});
+  } else { // bush / small tree
+    addBox(parent,x,baseY+0.3,z,0.18,0.6,0.18,0x7a4a21,{cast:true});
+    addSphere(parent,x,baseY+0.95,z,1.05,choice([0x37a047,0x4caf50,0x66bb6a]),{cast:true});
+  }
+}
+function buildRock(parent,x,z,baseY=0){
+  addBox(parent,x,baseY+0.22,z,0.68,0.44,0.6,0x9aa0a3,{cast:true,ry:rand(0,0.6)});
+  addBox(parent,x+0.1,baseY+0.52,z-0.05,0.42,0.3,0.4,0xb0b6b9,{cast:true,ry:rand(0,0.6)});
+}
+function buildFlower(parent,x,z){
+  addBox(parent,x,0.1,z,0.05,0.2,0.05,0x2e7d32,{receive:false});
+  addBox(parent,x,0.26,z,0.16,0.14,0.16,choice([0xff5d8f,0xffd93d,0xffffff,0xb388ff,0xff8a65]),{receive:false});
+}
+function buildTuft(parent,x,z){
+  addBox(parent,x,0.11,z,0.07,0.24,0.07,0x388e3c,{rz:0.3,receive:false});
+  addBox(parent,x+0.09,0.1,z+0.05,0.07,0.2,0.07,0x43a047,{rz:-0.35,receive:false});
+}
+function buildCoin(parent,x,y,z){
+  const g=new THREE.Group(); g.position.set(x,y,z); parent.add(g);
+  const disc=addCyl(g,0,0,0,0.56,0.1,0,{material:MAT.gold,rx:Math.PI/2,receive:false});
+  disc.castShadow=false;
+  const inner=addCyl(g,0,0,0,0.34,0.13,0,{material:MAT.goldLight,rx:Math.PI/2,receive:false});
+  inner.castShadow=false;
+  return g;
+}
+function buildWheel(parent,x,y,z,d=0.48){
+  addCyl(parent,x,y,z,d,0.18,0x222226,{rx:Math.PI/2,cast:true});
+  addCyl(parent,x,y,z+(z<0?-0.04:0.04),d*0.45,0.2,0xb8bec4,{rx:Math.PI/2,cast:true});
+}
+function buildCar(parent,x,z,len,dir,color,truck){
+  const g=new THREE.Group(); g.position.set(x,0,z); parent.add(g);
+  if(truck){
+    addBox(g,dir*(-len*0.16),0.78,0,len*0.66,0.98,0.96,color,{cast:true});
+    addBox(g,dir*(-len*0.16),1.32,0,len*0.6,0.1,1.0,0xffffff,{cast:true});
+    addBox(g,dir*(len/2-0.62),0.56,0,1.24,0.8,0.94,color,{cast:true});
+    addBox(g,dir*(len/2-0.5),0.86,0,0.72,0.42,0.84,0,{material:MAT.glass,cast:true});
+    addBox(g,dir*(len/2+0.01),0.42,0,0.08,0.3,0.8,0x2b2b2e,{cast:true});
+    [[-0.3],[0.3]].forEach(([dz])=>{
+      addBox(g,dir*(len/2+0.03),0.55,dz,0.07,0.16,0.22,0,{material:MAT.headlight,receive:false});
+    });
+    buildWheel(g,dir*(len/2-0.55),0.26,0.48,0.52); buildWheel(g,dir*(len/2-0.55),0.26,-0.48,0.52);
+    buildWheel(g,dir*(-len/2+0.6),0.26,0.48,0.52); buildWheel(g,dir*(-len/2+0.6),0.26,-0.48,0.52);
+    buildWheel(g,dir*(-len/2+1.25),0.26,0.48,0.52); buildWheel(g,dir*(-len/2+1.25),0.26,-0.48,0.52);
+  } else {
+    addBox(g,0,0.42,0,len,0.48,0.92,color,{cast:true});
+    addBox(g,0,0.16,0,len*0.9,0.18,0.84,0x26262a,{cast:true});
+    addBox(g,dir*(-len*0.04),0.84,0,len*0.48,0.46,0.8,0,{material:MAT.glass,cast:true});
+    addBox(g,dir*(-len*0.04),1.11,0,len*0.52,0.09,0.84,color,{cast:true});
+    addBox(g,dir*(len/2-0.18),0.66,0,0.4,0.16,0.86,color,{cast:true});
+    [[-0.28],[0.28]].forEach(([dz])=>{
+      addBox(g,dir*(len/2+0.02),0.46,dz,0.06,0.15,0.2,0,{material:MAT.headlight,receive:false});
+      addBox(g,dir*(-len/2-0.02),0.46,dz,0.06,0.13,0.18,0,{material:MAT.taillight,receive:false});
+    });
+    buildWheel(g,len/2-0.38,0.24,0.46); buildWheel(g,len/2-0.38,0.24,-0.46);
+    buildWheel(g,-len/2+0.38,0.24,0.46); buildWheel(g,-len/2+0.38,0.24,-0.46);
+  }
+  return g;
+}
+function buildLog(parent,x,z,len){
+  const g=new THREE.Group(); g.position.set(x,0,z); parent.add(g);
+  addBox(g,0,0.16,0,len,0.36,0.8,0x8a5a2a,{cast:true});
+  addBox(g,0,0.38,0,len*0.96,0.09,0.56,0xa97135,{cast:true});
+  for(let bx=-len/2+0.45; bx<len/2-0.2; bx+=0.75)
+    addBox(g,bx,0.17,0,0.1,0.4,0.85,0x6f4520,{cast:true});
+  addBox(g,-len/2-0.01,0.17,0,0.09,0.38,0.82,0xdeb887,{cast:true});
+  addBox(g,len/2+0.01,0.17,0,0.09,0.38,0.82,0xdeb887,{cast:true});
+  addBox(g,rand(-len/4,len/4),0.46,0.18,0.28,0.12,0.12,0x7a4a21,{rz:0.4,cast:true});
+  return g;
+}
+function buildSignal(parent,x,z){
+  const g=new THREE.Group(); g.position.set(x,-0.08,z); parent.add(g);
+  addBox(g,0,0.75,0,0.13,1.5,0.13,0x555a5e,{cast:true});
+  addBox(g,0,0.05,0,0.4,0.12,0.4,0x3c4043,{cast:true});
+  addBox(g,0,1.72,0,0.95,0.17,0.06,0xf5f5f0,{cast:true,rz:0.65});
+  addBox(g,0,1.72,0,0.95,0.17,0.06,0xf5f5f0,{cast:true,rz:-0.65});
+  addBox(g,0,1.28,0,0.58,0.3,0.16,0x1d1d20,{cast:true});
+  const lamps=[];
+  [-0.15,0.15].forEach(dx=>{
+    const lamp=addCyl(g,dx,1.28,0.1,0.18,0.07,0,{material:MAT.signalOff,rx:Math.PI/2,receive:false});
+    lamps.push(lamp);
+  });
+  return lamps;
+}
+function buildTrain(parent,z){
+  const g=new THREE.Group(); g.position.set(-40,0,z); g.visible=false; parent.add(g);
+  // locomotive (front = +X local)
+  addBox(g,8,0.78,0,5,1.0,0.95,0xc0392b,{cast:true});
+  addBox(g,9.7,0.98,0,2.3,0.72,0.8,0x34495e,{cast:true});
+  addBox(g,6.2,1.1,0,1.7,1.35,0.95,0x922b21,{cast:true});
+  addBox(g,6.2,1.62,0,1.9,0.14,1.05,0x5b1a12,{cast:true});
+  addBox(g,6.2,1.3,0.49,1.1,0.4,0.04,0,{material:MAT.glass,receive:false});
+  addBox(g,6.2,1.3,-0.49,1.1,0.4,0.04,0,{material:MAT.glass,receive:false});
+  addCyl(g,10.1,1.55,0,0.36,0.75,0x222222,{cast:true});
+  addCyl(g,9.2,1.45,0,0.42,0.4,0xf1c40f,{cast:true});
+  addBox(g,8,0.62,0.49,4.9,0.18,0.04,0xf1c40f,{receive:false});
+  addBox(g,8,0.62,-0.49,4.9,0.18,0.04,0xf1c40f,{receive:false});
+  addBox(g,11,0.3,0,1.1,0.55,0.8,0x7f8c8d,{cast:true,rz:-0.55});
+  addBox(g,10.62,1.05,0,0.08,0.3,0.34,0,{material:MAT.headlight,receive:false});
+  [6.2,8,9.8].forEach(wx=>{ buildWheel(g,wx,0.26,0.5,0.52); buildWheel(g,wx,0.26,-0.5,0.52); });
+  // wagons
+  const wagonCols=[0x2471a3,0x229954,0xe67e22,0x7d3c98];
+  wagonCols.forEach((c,i)=>{
+    const cx=2.4-i*3.7;
+    addBox(g,cx,0.78,0,3.4,0.98,0.95,c,{cast:true});
+    addBox(g,cx,1.42,0,3.0,0.35,0.75,0x2e4053,{cast:true});
+    addBox(g,cx,0.55,0.49,3.3,0.2,0.04,0xf5f5f0,{receive:false});
+    addBox(g,cx,0.55,-0.49,3.3,0.2,0.04,0xf5f5f0,{receive:false});
+    buildWheel(g,cx-1.1,0.26,0.5,0.52); buildWheel(g,cx-1.1,0.26,-0.5,0.52);
+    buildWheel(g,cx+1.1,0.26,0.5,0.52); buildWheel(g,cx+1.1,0.26,-0.5,0.52);
+  });
+  return g;
+}
+function buildChicken(){
+  chickenGroup=new THREE.Group(); scene.add(chickenGroup);
+  bodyGroup=new THREE.Group(); chickenGroup.add(bodyGroup);
+  const white=0xffffff, cream=0xf3ead8, shade=0xe6e6e6;
+  // body (facing -Z)
+  addBox(bodyGroup,0,0.52,0.05,0.68,0.62,0.78,white,{cast:true});
+  addBox(bodyGroup,0,0.38,-0.36,0.5,0.34,0.08,cream,{cast:true});
+  // wings
+  wingL=new THREE.Group(); wingL.position.set(-0.35,0.64,0.05); bodyGroup.add(wingL);
+  addBox(wingL,-0.07,-0.16,0,0.13,0.4,0.56,shade,{cast:true});
+  wingR=new THREE.Group(); wingR.position.set(0.35,0.64,0.05); bodyGroup.add(wingR);
+  addBox(wingR,0.07,-0.16,0,0.13,0.4,0.56,shade,{cast:true});
+  // tail
+  tailGroup=new THREE.Group(); tailGroup.position.set(0,0.68,0.42); bodyGroup.add(tailGroup);
+  addBox(tailGroup,0,0.14,0.1,0.4,0.34,0.22,white,{cast:true,rx:-0.7});
+  addBox(tailGroup,-0.14,0.2,0.14,0.16,0.4,0.18,shade,{cast:true,rx:-0.9,rz:0.25});
+  addBox(tailGroup,0.14,0.2,0.14,0.16,0.4,0.18,shade,{cast:true,rx:-0.9,rz:-0.25});
+  // head
+  headGroup=new THREE.Group(); headGroup.position.set(0,0.82,-0.3); bodyGroup.add(headGroup);
+  addBox(headGroup,0,0.24,0,0.52,0.5,0.5,white,{cast:true});
+  addBox(headGroup,0,0.18,-0.36,0.3,0.18,0.26,0xff9f1a,{cast:true});      // beak
+  addBox(headGroup,0,0.05,-0.33,0.24,0.1,0.2,0xf28c0a,{cast:true});     // lower beak
+  addBox(headGroup,0,-0.1,-0.2,0.18,0.26,0.14,0xe74c3c,{cast:true});    // wattle
+  [-0.08,0.04,0.16].forEach((dz,i)=>addBox(headGroup,0,0.56,dz-0.05,0.13,0.24-(i===1?-0.05:0),0.13,0xe74c3c,{cast:true})); // comb
+  addBox(headGroup,-0.27,0.3,-0.16,0.06,0.14,0.14,0,{material:MAT.eye,receive:false});
+  addBox(headGroup,0.27,0.3,-0.16,0.06,0.14,0.14,0,{material:MAT.eye,receive:false});
+  // feet
+  addBox(bodyGroup,-0.18,0.05,-0.04,0.24,0.09,0.36,0xff9f1a,{cast:true});
+  addBox(bodyGroup,0.18,0.05,-0.04,0.24,0.09,0.36,0xff9f1a,{cast:true});
+}
+function buildEagle(){
+  eagleGroup=new THREE.Group(); eagleGroup.visible=false; scene.add(eagleGroup);
+  const brown=0x7b4b21, dark=0x5f3818;
+  addBox(eagleGroup,0,0,0,0.55,0.45,1.15,brown,{cast:true});
+  addBox(eagleGroup,0,0.14,-0.68,0.44,0.4,0.44,0xf5f5f5,{cast:true});
+  addCone(eagleGroup,0,0.06,-1.05,0.3,0.5,0xf1c40f,{cast:true,rx:-Math.PI/2});
+  addBox(eagleGroup,0,-0.05,0.78,0.55,0.09,0.5,0xf5f5f5,{cast:true,rx:0.25});
+  addBox(eagleGroup,-0.16,-0.38,-0.3,0.09,0.35,0.09,0xf39c12,{cast:true,rz:0.2});
+  addBox(eagleGroup,0.16,-0.38,-0.3,0.09,0.35,0.09,0xf39c12,{cast:true,rz:-0.2});
+  eagleWingL=new THREE.Group(); eagleWingL.position.set(-0.25,0.18,-0.1); eagleGroup.add(eagleWingL);
+  addBox(eagleWingL,-0.85,0,0,1.7,0.09,0.68,dark,{cast:true});
+  addBox(eagleWingL,-1.75,0,0.12,0.8,0.08,0.5,brown,{cast:true,ry:0.3});
+  eagleWingR=new THREE.Group(); eagleWingR.position.set(0.25,0.18,-0.1); eagleGroup.add(eagleWingR);
+  addBox(eagleWingR,0.85,0,0,1.7,0.09,0.68,dark,{cast:true});
+  addBox(eagleWingR,1.75,0,0.12,0.8,0.08,0.5,brown,{cast:true,ry:-0.3});
+  // shadow blob
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(1,24),
+    new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthWrite:false}));
+  sh.rotation.x=-Math.PI/2; sh.position.y=0.07; sh.visible=false; scene.add(sh);
+  eagleShadow=sh;
+}
+function buildBackdrop(){
+  backdrop=new THREE.Group(); scene.add(backdrop);
+  const mCols=[0x74a9cf,0x6498bf,0x82b6d9,0x5d8fb5];
+  [[-26,16,9],[-15,12,7],[17,14,8],[27,18,10],[0,22,6]].forEach(([mx,w,h],i)=>{
+    addCone(backdrop,mx,h/2-1,-6,w,h,mCols[i%mCols.length],{receive:false});
+    addCone(backdrop,mx,h-1.6,-6,w*0.38,h*0.32,0xffffff,{receive:false});
+  });
+  const sunMesh=new THREE.Mesh(new THREE.CircleGeometry(2.6,24),new THREE.MeshBasicMaterial({color:0xffd94d}));
+  sunMesh.position.set(-17,10,-8); backdrop.add(sunMesh);
+}
+function buildCloud(x,y,z){
+  const g=new THREE.Group(); g.position.set(x,y,z); scene.add(g);
+  const w=rand(1.7,3.0);
+  addBox(g,0,0,0,w,0.5,1.15,0xffffff,{receive:false});
+  addBox(g,-w*0.32,0.32,0.08,w*0.52,0.55,0.95,0xffffff,{receive:false});
+  addBox(g,w*0.28,0.4,-0.06,w*0.48,0.65,1.0,0xffffff,{receive:false});
+  addBox(g,w*0.02,0.55,0.15,w*0.4,0.5,0.8,0xffffff,{receive:false});
+  g.traverse(o=>{ if(o.isMesh){o.castShadow=false;o.receiveShadow=false;} });
+  const cloud={group:g,speed:rand(0.25,0.7)};
+  clouds.push(cloud); return cloud;
+}
+
+// ---------- row generation ----------
+const CAR_COLORS=[0xe74c3c,0x3498db,0xf39c12,0x2ecc71,0x9b59b6,0x1abc9c,0xff6b81,0xfed330,0x4bcffa,0xe17055];
+function resetGenState(){
+  gen={lastType:'grass',consecWater:0,consecRoad:0,sinceGrass:0,nextRailRow:randInt(20,28)};
+}
+function chooseRowType(row){
+  if(row<0) return 'grass'; // decorative rows behind the start line
+  let type=null;
+  const scripted=['grass','grass','grass','grass','road','grass','water','grass','road','grass','grass','water','grass','road'];
+  if(row<scripted.length) type=scripted[row];
+  else if(row===gen.nextRailRow){ type='rail'; gen.nextRailRow=row+randInt(22,34); }
+  else if(gen.lastType==='water'&&gen.consecWater>0&&gen.consecWater<3&&Math.random()<0.5) type='water';
+  else if(gen.consecWater>=3) type=Math.random()<0.5?'grass':'road';
+  else if(gen.consecRoad>=4) type='grass';
+  else{
+    let gw=42, rw=34, ww=24;
+    if(gen.sinceGrass>=5) gw+=20;
+    if(row<22) ww-=6;
+    const r=Math.random()*(gw+rw+ww);
+    type = r<gw?'grass':(r<gw+rw?'road':'water');
+  }
+  if(type==='water'){gen.consecWater++;}else gen.consecWater=0;
+  if(type==='road'){gen.consecRoad++;}else gen.consecRoad=0;
+  if(type==='grass'){gen.sinceGrass=0;}else gen.sinceGrass++;
+  gen.lastType=type;
+  return type;
+}
+function createRow(row){
+  const z=rowZ(row);
+  const group=new THREE.Group(); scene.add(group);
+  const type=chooseRowType(row);
+  const rowObj={row,type,group,blocked:new Set(),vehicles:[],logs:[],coins:[],foam:[],signalLamps:[],train:null,dir:1,speed:0};
+  rows.set(row,rowObj);
+
+  if(type==='grass'){
+    addBox(group,0,-0.32,z,64,0.44,0.995,0x5da53f,{receive:true});
+    for(let x=-12;x<=12;x++){
+      const shade=((x+row)%2===0)?0x7ec850:0x74bd47;
+      addBox(group,x,-0.25,z,0.995,0.5,0.995,shade,{receive:true});
+    }
+    for(let x=-12;x<=12;x++){
+      const r=Math.random();
+      const nearSpawn = row<=2 && Math.abs(x)<=1;
+      if(!nearSpawn && Math.abs(x)<=11){
+        if(r<0.15){ buildTree(group,x,z); rowObj.blocked.add(x); continue; }
+        if(r<0.19){ buildRock(group,x,z); rowObj.blocked.add(x); continue; }
+      }
+      if(Math.abs(x)>11 && Math.random()<0.4){ buildTree(group,x,z,-0.06); continue; }
+      const d=Math.random();
+      if(d<0.09) buildFlower(group,x+rand(-0.3,0.3),z+rand(-0.3,0.3));
+      else if(d<0.2) buildTuft(group,x+rand(-0.3,0.3),z+rand(-0.3,0.3));
+    }
+    // coin on a free tile
+    if(Math.random()<0.45){
+      for(let tries=0;tries<10;tries++){
+        const cx=randInt(-8,8);
+        if(!rowObj.blocked.has(cx)){
+          const cg=buildCoin(group,cx,0.68,z);
+          rowObj.coins.push({group:cg,row,x:cx,localX:cx,collected:false,isLog:false,baseY:0.68});
+          break;
+        }
+      }
+    }
+  }
+  else if(type==='road'){
+    const asphalt=(row%2===0)?0x3f3f46:0x454550;
+    addBox(group,0,-0.26,z,64,0.5,0.995,asphalt,{receive:true});
+    addBox(group,0,0,z+0.44,64,0.04,0.08,0xf5eeda,{receive:false});
+    addBox(group,0,0,z-0.44,64,0.04,0.08,0xf5eeda,{receive:false});
+    for(let x=-29;x<=29;x+=2) addBox(group,x,0.015,z,1.1,0.035,0.13,0xffd94d,{receive:false});
+    // traffic cones on the shoulder (outside play area)
+    [-12,12].forEach(cx=>{
+      if(Math.random()<0.6){
+        addCone(group,cx,0.25,z+0.62,0.42,0.5,0xff6b1a,{cast:true});
+        addBox(group,cx,0.24,z+0.62,0.3,0.09,0.3,0xffffff,{receive:false});
+      }
+    });
+    rowObj.dir=Math.random()<0.5?1:-1;
+    const diffBoost=Math.min(9,row*0.045);
+    rowObj.speed=rowObj.dir*(4.6+diffBoost+rand(0,2.4));
+    const gapMin=Math.max(2.4,3.4-Math.min(1,row*0.004));
+    let cursor=-17+rand(0,4);
+    while(cursor<16){
+      const truck=Math.random()<0.22;
+      const len=truck?rand(3.9,4.6):rand(2.1,2.6);
+      const center=cursor+len/2;
+      if(center<17){
+        const vg=buildCar(group,center,z,len,rowObj.dir,choice(CAR_COLORS),truck);
+        rowObj.vehicles.push({group:vg,len});
+      }
+      cursor+=len+rand(gapMin,gapMin+3.6);
+    }
+  }
+  else if(type==='water'){
+    const wc=(row%2===0)?0x1e90e8:0x2196f3;
+    addBox(group,0,-0.4,z,64,0.55,0.995,wc,{receive:true});
+    addBox(group,0,-0.16,z+0.47,64,0.08,0.09,0x3fa9f5,{receive:false});
+    rowObj.dir=Math.random()<0.5?1:-1;
+    const diffBoost=Math.min(3,row*0.015);
+    rowObj.speed=rowObj.dir*(2.1+diffBoost+rand(0,1.4));
+    let cursor=-17+rand(0,3);
+    while(cursor<16){
+      const len=rand(3,4.9);
+      const center=cursor+len/2;
+      if(center<17){
+        const lg=buildLog(group,center,z,len);
+        rowObj.logs.push({group:lg,len,speed:rowObj.speed,phase:rand(0,6.28)});
+      }
+      cursor+=len+rand(2.4,5.4);
+    }
+    // coin riding on a random log
+    if(rowObj.logs.length&&Math.random()<0.38){
+      const log=choice(rowObj.logs);
+      const lx=rand(-log.len/2+0.5,log.len/2-0.5);
+      const cg=buildCoin(log.group,lx,0.92,0);
+      rowObj.coins.push({group:cg,row,localX:lx,log,collected:false,isLog:true,baseY:0.92});
+    }
+    for(let i=0;i<10;i++){
+      const f=addBox(group,rand(-15,15),-0.09,z+rand(-0.34,0.34),rand(0.5,1.3),0.03,0.09,0,{material:MAT.foam,receive:false});
+      rowObj.foam.push({mesh:f});
+    }
+  }
+  else if(type==='rail'){
+    addBox(group,0,-0.27,z,64,0.5,0.995,0x7a7268,{receive:true});
+    for(let x=-28;x<=28;x++)
+      addBox(group,x,0.02,z,0.24,0.08,0.92,0x5b4632,{receive:false});
+    addBox(group,0,0.12,z-0.26,64,0.09,0.08,0,{material:MAT.steel,receive:false});
+    addBox(group,0,0.12,z+0.26,64,0.09,0.08,0,{material:MAT.steel,receive:false});
+    rowObj.signalLamps.push(buildSignal(group,-8.6,z+0.62));
+    rowObj.signalLamps.push(buildSignal(group,8.6,z+0.62));
+    const tg=buildTrain(group,z);
+    rowObj.train={group,dir:Math.random()<0.5?1:-1,speed:52,state:'idle',timer:rand(2.5,7),bellTimer:0,lightsOn:false,halfLen:11.2};
+  }
+  return rowObj;
+}
+function ensureRows(){
+  while(generatedUpTo<player.row+ROWS_AHEAD){
+    generatedUpTo++;
+    createRow(generatedUpTo);
+  }
+}
+function cleanupRows(){
+  for(const [r,rowObj] of Array.from(rows)){
+    if(r<player.row-15){
+      scene.remove(rowObj.group);
+      rows.delete(r);
+    }
+  }
+}
+function supportLogAt(row,x){
+  const rowObj=rows.get(row);
+  if(!rowObj||rowObj.type!=='water') return null;
+  for(const log of rowObj.logs){
+    const c=log.group.position.x;
+    if(x>=c-log.len/2-0.1&&x<=c+log.len/2+0.1) return log;
+  }
+  return null;
+}
+function coinWorldX(coin){
+  return coin.isLog? coin.log.group.position.x+coin.localX : coin.x;
+}
+
+// ---------- particles ----------
+function spawnParticles(x,y,z,colors,count,speed=3,life=0.55,size=0.13,gravity=-9,up=2.2){
+  for(let i=0;i<count;i++){
+    const mat=new THREE.MeshBasicMaterial({color:choice(colors),transparent:true,opacity:1});
+    const m=new THREE.Mesh(BOX_GEO,mat);
+    m.position.set(x,y,z);
+    const s=size*rand(0.6,1.5); m.scale.set(s,s,s);
+    m.rotation.set(rand(0,3),rand(0,3),rand(0,3));
+    scene.add(m);
+    particles.push({
+      mesh:m,life:life*rand(0.6,1.2),maxLife:life,baseSize:s,
+      vx:rand(-speed,speed), vy:rand(up*0.4,up), vz:rand(-speed,speed),
+      gravity, spin:rand(-9,9)
+    });
+  }
+}
+function updateParticles(dt){
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.life-=dt;
+    if(p.life<=0){
+      scene.remove(p.mesh); p.mesh.material.dispose();
+      particles.splice(i,1); continue;
+    }
+    p.vy+=p.gravity*dt;
+    p.mesh.position.x+=p.vx*dt; p.mesh.position.y+=p.vy*dt; p.mesh.position.z+=p.vz*dt;
+    if(p.mesh.position.y<0.06&&p.gravity<0){ p.mesh.position.y=0.06; p.vy*=-0.35; p.vx*=0.7; p.vz*=0.7; }
+    p.mesh.rotation.x+=p.spin*dt; p.mesh.rotation.y+=p.spin*0.7*dt;
+    const k=p.life/p.maxLife;
+    p.mesh.material.opacity=k;
+    p.mesh.scale.setScalar(Math.max(0.001,p.baseSize*k));
+  }
+}
+function clearParticles(){
+  for(const p of particles){ scene.remove(p.mesh); p.mesh.material.dispose(); }
+  particles.length=0;
+}
+
+// ---------- HUD ----------
+function updateHUD(pop=false){
+  scoreEl.textContent=score;
+  coinEl.textContent=totalCoins;
+  bestEl.textContent=best;
+  startBestEl.textContent=best;
+  if(pop){ scoreEl.classList.remove('pop'); void scoreEl.offsetWidth; scoreEl.classList.add('pop'); }
+}
+
+// ---------- camera ----------
+function updateCamera(dt){
+  const targetRow = hop? lerp(hop.fromRow,hop.toRow,hop.t) : player.row;
+  if(targetRow>camRow) camRow=damp(camRow,targetRow,7,dt);
+  camRow=Math.max(camRow,0);
+  const tx=effX();
+  camX=damp(camX,tx,5,dt);
+  camera.position.set(camX*0.55, camHeight, -camRow+camBack);
+  camera.lookAt(camX*0.85,0,-camRow-camLookAhead);
+  sun.position.set(camX+10,22,-camRow+9);
+  sunTarget.position.set(camX,0,-camRow-2);
+  sunTarget.updateMatrixWorld();
+  groundPlane.position.set(camX,-0.56,-camRow);
+  backdrop.position.set(camX*0.85,0,-camRow-52);
+}
+function frameCamera(){
+  const w=container.clientWidth||window.innerWidth, h=container.clientHeight||window.innerHeight;
+  camera.aspect=w/h;
+  const aspect=w/h;
+  const f = aspect<0.75?1.55 : aspect<1.05?1.3 : 1.0;
+  camHeight=12.5*f; camBack=9.5*f; camLookAhead=3.4*f;
+  camera.fov = aspect<1?62:55;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w,h);
+}
+
+// ---------- movement ----------
+function normalizeCarry(){
+  while(player.carryX>=1){ player.gridX++; player.carryX--; }
+  while(player.carryX<=-1){ player.gridX--; player.carryX++; }
+}
+function faceDir(dir){ player.targetYaw=dir.yaw; }
+function tryMove(dir){
+  if(gameState!=='playing') return;
+  ensureAudio();
+  faceDir(dir);
+  if(hop){ bufferedDir=dir; return; }
+  startHop(dir);
+}
+function startHop(dir){
+  const fromRow=player.row, fromX=effX();
+  const toRow=player.row+dir.row;
+  const toGridX=player.gridX+dir.dx;
+  const toX=(toGridX)+player.carryX;
+  let bonk=false;
+  if(toRow<0) bonk=true;
+  if(dir.dx!==0&&(toX<-9.5||toX>9.5)) bonk=true;
+  if(!bonk){
+    const target=rows.get(toRow);
+    const tileX=Math.round(toX);
+    if(target&&target.blocked.has(tileX)) bonk=true;
+  }
+  if(bonk){
+    hop={fromRow,toRow:fromRow,fromX,toX:fromX,fromGridX:player.gridX,toGridX:player.gridX,t:0,dur:0.13,dir,bonk:true};
+    sfx.bonk();
+    return;
+  }
+  hop={fromRow,toRow,fromX,toX,fromGridX:player.gridX,toGridX,t:0,dur:0.13,dir,bonk:false};
+  if(dir.row>0) lastForwardTime=elapsed;
+  sfx.hop();
+}
+function updateHop(dt){
+  if(!hop) return;
+  hop.t+=dt/hop.dur;
+  if(hop.t>=1){
+    const wasBonk=hop.bonk, dirHopped=hop.dir;
+    player.row=hop.toRow; player.gridX=hop.toGridX;
+    normalizeCarry();
+    hop=null; squashT=0.14;
+    if(!wasBonk){
+      const rowObj=rows.get(player.row);
+      if(rowObj&&rowObj.type==='water'&&!supportLogAt(player.row,effX())){
+        startDeath('water');
+        return;
+      }
+      if(rowObj&&rowObj.type!=='water')
+        spawnParticles(player.renderX,0.12,-player.row,[0xd9c9a3,0xffffff],4,1.1,0.3,0.09,-4,0.9);
+      sfx.land();
+    }
+    if(bufferedDir&&gameState==='playing'){
+      const b=bufferedDir; bufferedDir=null; tryMove(b);
+      void dirHopped;
+    }
+  }
+}
+function updatePlayerRender(dt){
+  let rx, rr, ry=0;
+  if(hop){
+    const t=Math.min(1,hop.t);
+    rx=lerp(hop.fromX,hop.toX,t);
+    rr=lerp(hop.fromRow,hop.toRow,t);
+    ry=Math.sin(t*Math.PI)*(hop.bonk?0.26:0.56);
+    player.yaw=lerpAngle(player.yaw,player.targetYaw,Math.min(1,dt*20));
+  } else {
+    rx=effX(); rr=player.row;
+    player.yaw=lerpAngle(player.yaw,player.targetYaw,Math.min(1,dt*10));
+  }
+  player.renderX=rx; player.renderRow=rr; player.renderY=ry;
+  if(gameState!=='dying'&&gameState!=='over'){
+    chickenGroup.position.set(rx,ry,-rr);
+    chickenGroup.rotation.y=player.yaw;
+  }
+  // visuals: squash, idle bob/peck, wing flap
+  if(hop&&!hop.bonk){
+    const s=Math.sin(Math.min(1,hop.t)*Math.PI);
+    bodyGroup.scale.set(1,1+0.1*s,1);
+    const flap=Math.sin(hop.t*Math.PI*4)*0.55;
+    wingL.rotation.z=-flap; wingR.rotation.z=flap;
+  } else {
+    wingL.rotation.z=damp(wingL.rotation.z,0,12,dt);
+    wingR.rotation.z=damp(wingR.rotation.z,0,12,dt);
+    if(squashT>0){
+      squashT-=dt;
+      const p=clamp(1-squashT/0.14,0,1), s=Math.sin(p*Math.PI)*0.85;
+      bodyGroup.scale.set(1+0.18*s,1-0.28*s,1+0.18*s);
+    } else {
+      bodyGroup.scale.set(1,1,1);
+    }
+  }
+  if(!hop&&(gameState==='playing'||gameState==='menu')){
+    bodyGroup.position.y=Math.sin(elapsed*3)*0.018;
+    if(elapsed>nextPeck){ peckStart=elapsed; nextPeck=elapsed+rand(1.8,4.5); }
+    const pp=(elapsed-peckStart)/0.5;
+    headGroup.rotation.x=(pp>=0&&pp<=1)? -0.55*Math.sin(pp*Math.PI) : 0;
+    tailGroup.rotation.y=Math.sin(elapsed*2.4)*0.12;
+  }
+}
+
+// ---------- collisions / pickups ----------
+function checkCollisions(){
+  if(gameState!=='playing') return;
+  const airborne = hop&&hop.t<0.55;
+  // coins (generous radius)
+  const hereRow=Math.round(player.renderRow);
+  const rowObj=rows.get(hereRow);
+  if(rowObj){
+    for(const coin of rowObj.coins){
+      if(coin.collected) continue;
+      if(Math.abs(player.renderRow-coin.row)<0.8&&Math.abs(player.renderX-coinWorldX(coin))<0.75){
+        coin.collected=true;
+        coin.group.visible=false;
+        runCoins++; totalCoins++; store.set('crossyCoins',totalCoins);
+        sfx.coin();
+        spawnParticles(player.renderX,1,-player.renderRow,[0xffd94d,0xfff3a6,0xffb02e],9,1.8,0.45,0.12,-6,2.6);
+        coinPill.classList.remove('pulse'); void coinPill.offsetWidth; coinPill.classList.add('pulse');
+        updateHUD();
+        if(runCoins%10===0) toast(runCoins+' coins!');
+      }
+    }
+  }
+  if(airborne) return;
+  const curRow = hop? hop.toRow : player.row;
+  const ro=rows.get(curRow);
+  if(!ro) return;
+  // cars
+  if(ro.type==='road'){
+    for(const v of ro.vehicles){
+      if(Math.abs(player.renderX-v.group.position.x)<v.len/2+0.34){
+        startDeath('car', ro.dir);
+        return;
+      }
+    }
+  }
+  // train
+  if(ro.type==='rail'&&ro.train&&ro.train.state==='running'){
+    const tr=ro.train;
+    if(Math.abs(player.renderX-tr.group.position.x)<tr.halfLen+0.3){
+      startDeath('train', tr.dir);
+      return;
+    }
+  }
+}
+
+// ---------- eagle ----------
+function updateEagle(dt){
+  if(gameState!=='playing'){
+    if(gameState!=='dying'){ eagleShadow.visible=false; vignetteEl.style.opacity=0; }
+    return;
+  }
+  const since=elapsed-lastForwardTime;
+  if(since>4&&!eagleWarning){
+    eagleWarning=true; sfx.screech();
+  }
+  if(eagleWarning){
+    const p=clamp((since-4)/1.5,0,1);
+    eagleShadow.visible=true;
+    eagleShadow.position.set(player.renderX,0.07,-player.renderRow);
+    const s=1.2+p*2.6;
+    eagleShadow.scale.set(s,s,1);
+    eagleShadow.material.opacity=0.12+p*0.3;
+    vignetteEl.style.opacity=p*0.95;
+    if(since>=5.5){
+      startDeath('eagle');
+    }
+  } else {
+    eagleShadow.visible=false;
+    vignetteEl.style.opacity=0;
+  }
+}
+
+// ---------- death ----------
+const DEATH_TITLES={
+  car:'SPLAT!', train:'DERAILED!', water:'SPLASH!', eagle:'SNATCHED!', behind:'LEFT BEHIND!'
+};
+function startDeath(type,sourceDir=1){
+  if(gameState!=='playing') return;
+  gameState='dying'; deathType=type; deathTimer=0; deathFlags={};
+  deathStartPos.copy(chickenGroup.position);
+  hop=null; bufferedDir=null;
+  eagleWarning=false; eagleShadow.visible=false; vignetteEl.style.opacity=0;
+  const px=player.renderX, pz=-player.renderRow;
+  if(type==='car'){
+    sfx.hit();
+    chickenGroup.scale.set(1.3,0.28,1.3);
+    spawnParticles(px,0.7,pz,[0xffffff,0xf3ead8],20,3.6,0.8,0.15,-8,3.2);
+  } else if(type==='train'){
+    sfx.hit(); sfx.horn();
+    deathVel.set(sourceDir*9,6.5,rand(-1.5,1.5));
+    spawnParticles(px,0.9,pz,[0xffffff,0xf3ead8,0xffd94d],22,4,0.9,0.16,-8,3.4);
+  } else if(type==='water'){
+    sfx.splash();
+    spawnParticles(px,0.25,pz,[0x4fc3f7,0xffffff,0x2196f3],22,2.6,0.7,0.14,-10,3.4);
+  } else if(type==='eagle'){
+    sfx.screech();
+    eagleStartPos.set(px+rand(-2,2),5.5,pz-7);
+    eagleGroup.position.copy(eagleStartPos);
+    eagleGroup.visible=true;
+  } else if(type==='behind'){
+    sfx.screech();
+  }
+  if(hintEl) hintEl.style.opacity=0.35;
+}
+function updateDeath(dt){
+  deathTimer+=dt;
+  const t=deathTimer;
+  const px=deathStartPos.x, pz=deathStartPos.z;
+  if(deathType==='car'||deathType==='train'){
+    if(deathType==='train'){
+      deathVel.y-=17*dt;
+      chickenGroup.position.addScaledVector(deathVel,dt);
+      if(chickenGroup.position.y<0){ chickenGroup.position.y=0; deathVel.y*=-0.35; deathVel.x*=0.6; }
+      chickenGroup.rotation.y+=11*dt; chickenGroup.rotation.z+=6*dt;
+    }
+  } else if(deathType==='water'){
+    chickenGroup.position.y=deathStartPos.y - t*0.85;
+    chickenGroup.rotation.x=-t*0.7;
+    if(!deathFlags.bubbles||t-deathFlags.bubbles>0.22){
+      deathFlags.bubbles=t;
+      spawnParticles(px+rand(-0.3,0.3),0.3,pz+rand(-0.3,0.3),[0xbbdefb,0xffffff],3,0.7,0.4,0.1,-2,1.2);
+    }
+  } else if(deathType==='eagle'){
+    const flap=Math.sin(elapsed*16)*0.55;
+    eagleWingL.rotation.z=flap; eagleWingR.rotation.z=-flap;
+    if(t<0.38){
+      const k=t/0.38, e=k*k;
+      eagleGroup.position.lerpVectors(eagleStartPos,new THREE.Vector3(px,1.15,pz),e);
+      eagleGroup.lookAt(px,1.15,pz);
+      eagleGroup.rotateY(Math.PI); // model built facing -Z; lookAt faces +Z toward target
+    } else {
+      const k=t-0.38;
+      eagleGroup.position.set(px,1.15+k*4.2,pz-k*5.5);
+      chickenGroup.position.set(px,0.15+k*4.2,pz-k*5.5+0.15);
+      chickenGroup.rotation.set(-0.45,player.yaw,Math.sin(t*9)*0.35);
+    }
+  } else if(deathType==='behind'){
+    chickenGroup.position.y-=2.2*dt;
+    chickenGroup.rotation.x-=2*dt;
+  }
+  if(t>1.05&&gameState==='dying'){
+    gameState='over';
+    if(score>prevBestAtRunStart&&score>0) newBestBadge.classList.remove('hidden');
+    else newBestBadge.classList.add('hidden');
+    deathTitle.textContent=DEATH_TITLES[deathType]||'OUCH!';
+    finalScore.textContent=score;
+    finalBestEl.textContent=best;
+    finalCoinsEl.textContent=runCoins;
+    updateHUD();
+    if(deathType==='eagle'||deathType==='water'){ chickenGroup.visible=false; }
+    if(deathType==='eagle') eagleGroup.visible=false;
+    gameOverScreen.classList.remove('hidden');
+  }
+}
+
+// ---------- world update ----------
+function setSignalLights(rowObj,on){
+  if(rowObj._lightsOn===on) return;
+  rowObj._lightsOn=on;
+  const m=on?MAT.signalOn:MAT.signalOff;
+  for(const lamps of rowObj.signalLamps) for(const l of lamps) l.material=m;
+}
+function updateTrain(rowObj,dt){
+  const tr=rowObj.train; if(!tr) return;
+  const rowDiff=rowObj.row-player.row;
+  const near = rowDiff>=-3&&rowDiff<=26;
+  if(tr.state==='idle'){
+    setSignalLights(rowObj,false);
+    if(near){
+      tr.timer-=dt;
+      if(tr.timer<=0){ tr.state='warning'; tr.timer=1.5; tr.bellTimer=0; }
+    }
+  } else if(tr.state==='warning'){
+    setSignalLights(rowObj,Math.floor(elapsed*2.6)%2===0);
+    tr.bellTimer-=dt;
+    if(tr.bellTimer<=0){ tr.bellTimer=0.28; sfx.bell(clamp(0.1-rowDiff*0.003,0.02,0.1)); }
+    tr.timer-=dt;
+    if(tr.timer<=0){
+      tr.state='running';
+      tr.group.visible=true;
+      tr.group.scale.x=tr.dir;
+      tr.group.position.set(-tr.dir*27,0,rowZ(rowObj.row));
+      sfx.horn();
+    }
+  } else if(tr.state==='running'){
+    setSignalLights(rowObj,Math.floor(elapsed*2.6)%2===0);
+    tr.group.position.x+=tr.dir*tr.speed*dt;
+    if(Math.abs(tr.group.position.x)>27+tr.halfLen+4){
+      tr.state='idle'; tr.timer=rand(5,11); tr.group.visible=false;
+      setSignalLights(rowObj,false);
+    }
+  }
+}
+function updateWorld(dt){
+  let anyTrainWarn=false;
+  for(const rowObj of rows.values()){
+    if(rowObj.type==='road'){
+      for(const v of rowObj.vehicles){
+        v.group.position.x+=rowObj.speed*dt;
+        if(v.group.position.x>21) v.group.position.x-=42;
+        else if(v.group.position.x<-21) v.group.position.x+=42;
+      }
+    } else if(rowObj.type==='water'){
+      for(const log of rowObj.logs){
+        log.group.position.x+=log.speed*dt;
+        if(log.group.position.x>20) log.group.position.x-=40;
+        else if(log.group.position.x<-20) log.group.position.x+=40;
+        log.group.position.y=Math.sin(elapsed*2+log.phase)*0.035;
+        log.group.rotation.x=Math.sin(elapsed*1.7+log.phase)*0.035;
+      }
+      for(const f of rowObj.foam){
+        f.mesh.position.x+=rowObj.speed*0.55*dt;
+        if(f.mesh.position.x>16) f.mesh.position.x-=32;
+        else if(f.mesh.position.x<-16) f.mesh.position.x+=32;
+      }
+    } else if(rowObj.type==='rail'){
+      updateTrain(rowObj,dt);
+      if(rowObj.train.state==='warning'&&rowObj.row>=player.row-2&&rowObj.row<=player.row+18) anyTrainWarn=true;
+    }
+    for(const coin of rowObj.coins){
+      if(coin.collected) continue;
+      coin.group.rotation.y+=dt*3.6;
+      coin.group.position.y=coin.baseY+Math.sin(elapsed*3+coin.row*1.7)*0.09;
+    }
+  }
+  if(anyTrainWarn!==trainWarnVisible){
+    trainWarnVisible=anyTrainWarn;
+    trainWarningEl.classList.toggle('hidden',!anyTrainWarn);
+  }
+  // clouds drift & recycle around camera
+  for(const c of clouds){
+    c.group.position.x+=c.speed*dt;
+    if(c.group.position.z>-camRow+16||c.group.position.x>camX+34){
+      c.group.position.set(camX+rand(-26,26),rand(10.5,15.5),-camRow-rand(28,55));
+    }
+  }
+}
+function updateLogCarry(dt){
+  if(gameState!=='playing'||hop) return;
+  const rowObj=rows.get(player.row);
+  if(!rowObj||rowObj.type!=='water') return;
+  const log=supportLogAt(player.row,effX());
+  if(!log){
+    startDeath('water');
+    return;
+  }
+  player.carryX+=log.speed*dt;
+  normalizeCarry();
+  if(Math.abs(effX())>10.6) startDeath('water');
+}
+
+// ---------- scoring ----------
+function updateScore(){
+  if(player.row>score){
+    score=player.row;
+    if(score>best){
+      const claimedNewBest=!announcedNewBest&&score>prevBestAtRunStart;
+      best=score; store.set('crossyBest',best);
+      if(claimedNewBest){ announcedNewBest=true; toast('New Best!'); sfx.fanfare(); }
+    }
+    if(score>=lastMilestone+100){
+      lastMilestone=score;
+      toast(score+' points!'); sfx.milestone();
+    }
+    updateHUD(true);
+  }
+}
+
+// ---------- game flow ----------
+function resetGame(){
+  for(const rowObj of rows.values()) scene.remove(rowObj.group);
+  rows.clear();
+  clearParticles();
+  generatedUpTo=-11; // include decorative rows behind the start
+  resetGenState();
+  player.row=0; player.gridX=0; player.carryX=0;
+  player.renderX=0; player.renderRow=0; player.renderY=0;
+  player.yaw=0; player.targetYaw=0;
+  hop=null; bufferedDir=null; squashT=0;
+  score=0; runCoins=0; lastMilestone=0;
+  prevBestAtRunStart=best; announcedNewBest=false;
+  camRow=0; camX=0;
+  lastForwardTime=elapsed;
+  eagleWarning=false;
+  if(eagleShadow){ eagleShadow.visible=false; eagleShadow.material.opacity=0; }
+  if(eagleGroup) eagleGroup.visible=false;
+  vignetteEl.style.opacity=0;
+  chickenGroup.visible=true;
+  chickenGroup.scale.set(1,1,1);
+  chickenGroup.rotation.set(0,0,0);
+  chickenGroup.position.set(0,0,0);
+  bodyGroup.scale.set(1,1,1); bodyGroup.position.y=0;
+  headGroup.rotation.x=0;
+  wingL.rotation.z=0; wingR.rotation.z=0;
+  deathType=null; deathTimer=0;
+  trainWarnVisible=true; // force refresh next frame
+  ensureRows();
+  updatePlayerRender(0.016);
+  updateHUD();
+}
+function showOverlay(el,show){ el.classList.toggle('hidden',!show); }
+function setHudVisible(v){ hudEl.classList.toggle('hud-hidden',!v); }
+function startGame(){
+  if(gameState==='playing') return;
+  ensureAudio();
+  resetGame();
+  gameState='playing';
+  lastForwardTime=elapsed;
+  showOverlay(startScreen,false);
+  showOverlay(gameOverScreen,false);
+  showOverlay(pauseScreen,false);
+  setHudVisible(true);
+  hintEl.style.opacity=0.9;
+  if(document.activeElement) document.activeElement.blur();
+}
+function restartGame(){
+  ensureAudio();
+  resetGame();
+  gameState='playing';
+  lastForwardTime=elapsed;
+  showOverlay(gameOverScreen,false);
+  showOverlay(pauseScreen,false);
+  showOverlay(startScreen,false);
+  setHudVisible(true);
+  hintEl.style.opacity=0.9;
+  if(document.activeElement) document.activeElement.blur();
+}
+function toMenu(){
+  resetGame();
+  gameState='menu';
+  showOverlay(gameOverScreen,false);
+  showOverlay(pauseScreen,false);
+  showOverlay(startScreen,true);
+  setHudVisible(false);
+  hintEl.style.opacity=0.9;
+  updateHUD();
+}
+function pauseGame(){
+  if(gameState!=='playing') return;
+  gameState='paused';
+  showOverlay(pauseScreen,true);
+  if(document.activeElement) document.activeElement.blur();
+}
+function resumeGame(){
+  if(gameState!=='paused') return;
+  gameState='playing';
+  lastForwardTime=elapsed; // be kind after pausing
+  showOverlay(pauseScreen,false);
+  if(document.activeElement) document.activeElement.blur();
+}
+
+// ---------- init ----------
+function init(){
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.setClearColor(0x000000,0);
+  container.appendChild(renderer.domElement);
+
+  scene=new THREE.Scene();
+  scene.fog=new THREE.Fog(0x9adcf7,32,85);
+
+  camera=new THREE.PerspectiveCamera(55,1,0.1,220);
+
+  const hemi=new THREE.HemisphereLight(0xcfefff,0x6fae4e,1.15);
+  scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xfff2d8,2.4);
+  sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);
+  sun.shadow.camera.left=-26; sun.shadow.camera.right=26;
+  sun.shadow.camera.top=26; sun.shadow.camera.bottom=-26;
+  sun.shadow.camera.near=1; sun.shadow.camera.far=70;
+  sun.shadow.bias=-0.0006;
+  scene.add(sun);
+  sunTarget=new THREE.Object3D(); scene.add(sunTarget);
+  sun.target=sunTarget;
+  scene.add(new THREE.AmbientLight(0xffffff,0.25));
+
+  groundPlane=new THREE.Mesh(new THREE.PlaneGeometry(320,320),lambert(0x69ad4a));
+  groundPlane.rotation.x=-Math.PI/2; groundPlane.position.y=-0.56;
+  groundPlane.receiveShadow=true; scene.add(groundPlane);
+
+  buildBackdrop();
+  for(let i=0;i<9;i++) buildCloud(rand(-26,26),rand(10.5,15.5),rand(-50,6));
+  buildChicken();
+  buildEagle();
+
+  frameCamera();
+  resetGame();
+  applyMuteUI();
+  updateHUD();
+  bindEvents();
+  window.__crossyReady=true;
+  animate();
+}
+
+// ---------- loop ----------
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05);
+  if(gameState!=='paused'){
+    elapsed+=dt;
+    updateWorld(dt);
+    if(gameState==='playing'||gameState==='menu'){
+      if(gameState==='playing'){
+        updateHop(dt);
+        updateLogCarry(dt);
+        updatePlayerRender(dt);
+        checkCollisions();
+        updateEagle(dt);
+        if(gameState==='playing'){
+          updateScore();
+          ensureRows();
+          cleanupRows();
+          if(player.row+6<camRow) startDeath('behind');
+        }
+      } else {
+        updatePlayerRender(dt);
+      }
+    } else if(gameState==='dying'){
+      updateDeath(dt);
+    }
+    updateParticles(dt);
+    updateCamera(dt);
+  }
+  renderer.render(scene,camera);
+}
+
+// ---------- input ----------
+function applyMuteUI(){ soundBtn.classList.toggle('muted',muted); }
+function bindEvents(){
+  window.addEventListener('resize',frameCamera);
+  window.addEventListener('pointerdown',ensureAudio,{passive:true});
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) pauseGame(); });
+
+  window.addEventListener('keydown',e=>{
+    const code=e.code;
+    const moveKeys={
+      ArrowUp:'forward',KeyW:'forward',
+      ArrowDown:'back',KeyS:'back',
+      ArrowLeft:'left',KeyA:'left',
+      ArrowRight:'right',KeyD:'right',
+      Space:'forward'
+    };
+    if(code==='KeyP'||code==='Escape'){
+      e.preventDefault();
+      if(gameState==='playing') pauseGame();
+      else if(gameState==='paused') resumeGame();
+      return;
+    }
+    if(gameState==='paused'){
+      if(code==='KeyR') restartGame();
+      return;
+    }
+    if(gameState==='menu'){
+      if(moveKeys[code]||code==='Enter'){
+        e.preventDefault();
+        startGame();
+        if(moveKeys[code]) tryMove(DIRS[moveKeys[code]]);
+      }
+      return;
+    }
+    if(gameState==='over'){
+      if(code==='Enter'||code==='Space'||code==='KeyR'){ e.preventDefault(); restartGame(); }
+      return;
+    }
+    if(gameState!=='playing') return;
+    const d=moveKeys[code];
+    if(d){
+      e.preventDefault();
+      tryMove(DIRS[d]);
+    }
+  });
+
+  // pointer: swipe to move, tap to hop forward
+  const el=renderer.domElement;
+  let pDown=null;
+  function swipeDir(dx,dy){
+    if(Math.abs(dx)>Math.abs(dy)) return dx<0?DIRS.left:DIRS.right;
+    return dy<0?DIRS.forward:DIRS.back;
+  }
+  el.addEventListener('pointerdown',e=>{
+    ensureAudio();
+    pDown={x:e.clientX,y:e.clientY,t:performance.now(),swiped:false};
+  });
+  el.addEventListener('pointermove',e=>{
+    if(!pDown) return;
+    const dx=e.clientX-pDown.x, dy=e.clientY-pDown.y;
+    if(Math.hypot(dx,dy)>30){
+      const dir=swipeDir(dx,dy);
+      if(gameState==='menu'){ startGame(); }
+      if(gameState==='playing') tryMove(dir);
+      pDown.x=e.clientX; pDown.y=e.clientY; pDown.swiped=true;
+    }
+  });
+  el.addEventListener('pointerup',e=>{
+    if(!pDown) return;
+    const wasTap=!pDown.swiped&&performance.now()-pDown.t<500;
+    pDown=null;
+    if(!wasTap) return;
+    if(gameState==='menu'){ startGame(); tryMove(DIRS.forward); }
+    else if(gameState==='playing') tryMove(DIRS.forward);
+  });
+  el.addEventListener('pointercancel',()=>{ pDown=null; });
+
+  $('playBtn').addEventListener('click',e=>{ e.currentTarget.blur(); startGame(); });
+  $('againBtn').addEventListener('click',e=>{ e.currentTarget.blur(); restartGame(); });
+  $('menuBtnOver').addEventListener('click',e=>{ e.currentTarget.blur(); toMenu(); });
+  $('resumeBtn').addEventListener('click',e=>{ e.currentTarget.blur(); resumeGame(); });
+  $('restartBtnPause').addEventListener('click',e=>{ e.currentTarget.blur(); restartGame(); });
+  $('menuBtnPause').addEventListener('click',e=>{ e.currentTarget.blur(); toMenu(); });
+  gameOverScreen.addEventListener('click',e=>{ if(e.target===gameOverScreen&&gameState==='over') restartGame(); });
+  pauseBtnAction();
+  soundBtn.addEventListener('click',e=>{
+    e.currentTarget.blur();
+    ensureAudio();
+    muted=!muted; store.set('crossyMuted',muted);
+    if(masterGain) masterGain.gain.value=muted?0:0.9;
+    applyMuteUI();
+    if(!muted) sfx.coin();
+  });
+  function pauseBtnAction(){
+    $('pauseBtn').addEventListener('click',e=>{
+      e.currentTarget.blur();
+      if(gameState==='playing') pauseGame();
+      else if(gameState==='paused') resumeGame();
+    });
+  }
+}
+
+try{
+  init();
+}catch(err){
+  console.error(err);
+  const le=$('loadError');
+  if(le) le.classList.remove('hidden');
+}
+</script>
+</body>
+</html>
