@@ -1,0 +1,25 @@
+# muse-games
+# This repo lives inside a Lightning Studio workspace. Ignore all Studio,
+# editor, and cache files that are not part of the games collection.
+
+# Dotfiles/directories (Studio config, shells, editor servers, caches, SSH, ...)
+.*
+!.gitignore
+!.github/
+!.github/**
+
+# Studio sample script, not part of this repo
+main.py
+
+# OS / editor noise
+.DS_Store
+*.log
+
+# Python / Node artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+.env
+.env.*
